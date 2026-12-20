@@ -35,7 +35,7 @@ const emailError = computed(() => {
 
 const passwordError = computed(() => {
   if (!touched.password) return ''
-  if (password.value.length < 6) return 'La contraseña debe tener al menos 6 caracteres.'
+  if (password.value.length < 8) return 'La contraseña debe tener al menos 8 caracteres.'
   return ''
 })
 
@@ -49,7 +49,7 @@ const passwordStrength = computed(() => {
   const val = password.value
   if (!val) return { label: '', barClass: 'w-0 bg-transparent', textClass: 'text-[#6E6E80]' }
   let score = 0
-  if (val.length >= 6) score += 1
+  if (val.length >= 8) score += 1
   if (val.length >= 10) score += 1
   if (/[A-Z]/.test(val) && /\d/.test(val)) score += 1
   if (/[^A-Za-z0-9]/.test(val)) score += 1
@@ -200,7 +200,7 @@ async function submit() {
             :class="passwordError ? 'border-[#FF4267]' : ''"
             :aria-invalid="Boolean(passwordError)"
             :aria-describedby="passwordError ? 'reg-password-error' : undefined"
-            placeholder="Mínimo 6 caracteres"
+            placeholder="Mínimo 8 caracteres"
             @blur="touched.password = true"
           >
           <button

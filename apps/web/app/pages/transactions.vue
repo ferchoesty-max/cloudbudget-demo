@@ -74,7 +74,7 @@ async function save() {
   notice.value = ''
   errorMessage.value = ''
   try {
-    await api.createTransaction(store.activeUserId, {
+    await api.createTransaction({
       category_id: Number(form.category_id),
       type: form.type,
       amount: Number(form.amount),
@@ -97,7 +97,7 @@ async function remove(id: number) {
   errorMessage.value = ''
   notice.value = ''
   try {
-    await api.deleteTransaction(store.activeUserId, id)
+    await api.deleteTransaction(id)
     notice.value = 'Movimiento eliminado.'
     await applyFilters()
   } catch (error) {

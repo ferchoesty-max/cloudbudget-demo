@@ -1,16 +1,42 @@
 import 'dotenv/config'
 import { randomUUID } from 'node:crypto'
-import express, { type ErrorRequestHandler } from 'express'
+import express, { type ErrorRequestHandler, type RequestHandler } from 'express'
 import cors from 'cors'
+import { assertAuthSecret } from './auth.js'
 import { routes } from './routes.js'
 import { pool } from './db.js'
 
 export interface AppOptions {
   rateLimitMax?: number
+  authRateLimitMax?: number
   rateLimitWindowMs?: number
 }
 
+// ponytail: rate limit en memoria por instancia (en multi-réplica usar Redis)
+function createRateLimiter(maxHits: number, windowMs: number, message: string): RequestHandler {
+  const hits = new Map<string, { count: number; resetAt: number }>()
+  return (req, res, next) => {
+    const now = Date.now()
+    if (hits.size > 5000) hits.clear()
+    const key = req.ip || 'unknown'
+    const entry = hits.get(key)
+    const active = !entry || entry.resetAt <= now ? { count: 0, resetAt: now + windowMs } : entry
+    active.count += 1
+    hits.set(key, active)
+    res.setHeader('X-RateLimit-Limit', String(maxHits))
+    res.setHeader('X-RateLimit-Remaining', String(Math.max(0, maxHits - active.count)))
+    if (active.count > maxHits) {
+      res.setHeader('Retry-After', String(Math.ceil((active.resetAt - now) / 1000)))
+      res.status(429).json({ error: { message } })
+      return
+    }
+    next()
+  }
+}
+
 export function createApp(options: AppOptions = {}) {
+  assertAuthSecret()
+
   const app = express()
   app.set('trust proxy', 1)
   app.disable('x-powered-by')
@@ -27,6 +53,9 @@ export function createApp(options: AppOptions = {}) {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('X-Frame-Options', 'DENY')
     res.setHeader('Referrer-Policy', 'no-referrer')
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+    res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
     if (process.env.NODE_ENV !== 'test') {
       const start = Date.now()
       res.on('finish', () => {
@@ -46,27 +75,18 @@ export function createApp(options: AppOptions = {}) {
     },
   }))
 
-  // ponytail: rate limit en memoria por instancia (en Render multi-réplica usar Redis)
   const windowMs = options.rateLimitWindowMs ?? 60_000
   const envMax = Number(process.env.RATE_LIMIT_MAX)
   const maxHits = options.rateLimitMax ?? (Number.isInteger(envMax) && envMax > 0 ? envMax : 120)
-  const hits = new Map<string, { count: number; resetAt: number }>()
-  app.use((req, res, next) => {
-    const now = Date.now()
-    if (hits.size > 5000) hits.clear()
-    const key = req.ip || 'unknown'
-    const entry = hits.get(key)
-    const active = !entry || entry.resetAt <= now ? { count: 0, resetAt: now + windowMs } : entry
-    active.count += 1
-    hits.set(key, active)
-    res.setHeader('X-RateLimit-Limit', String(maxHits))
-    res.setHeader('X-RateLimit-Remaining', String(Math.max(0, maxHits - active.count)))
-    if (active.count > maxHits) {
-      res.status(429).json({ error: { message: 'Demasiadas peticiones, intenta de nuevo en un minuto' } })
-      return
-    }
-    next()
-  })
+  const envAuthMax = Number(process.env.AUTH_RATE_LIMIT_MAX)
+  const authMaxHits = options.authRateLimitMax ?? (Number.isInteger(envAuthMax) && envAuthMax > 0 ? envAuthMax : 10)
+  const authLimiter = createRateLimiter(
+    authMaxHits,
+    windowMs,
+    'Demasiados intentos de autenticación, intenta de nuevo en un minuto',
+  )
+
+  app.use(createRateLimiter(maxHits, windowMs, 'Demasiadas peticiones, intenta de nuevo en un minuto'))
 
   app.use(express.json({ limit: '20kb' }))
 
@@ -86,6 +106,8 @@ export function createApp(options: AppOptions = {}) {
       res.status(503).json({ status: 'database_unavailable' })
     }
   })
+
+  app.use(['/api/auth', '/api/v1/auth'], authLimiter)
 
   // ponytail: montamos en /api y /api/v1 para que funcione igual con el PDF (/api/...) y con el estilo GradeCloud
   app.use('/api', routes)

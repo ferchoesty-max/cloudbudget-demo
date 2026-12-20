@@ -14,5 +14,5 @@ RUN npm run build:api
 
 ENV NODE_ENV=production
 EXPOSE 4000
-CMD ["sh", "-c", "npm run db:migrate:prod -w @cloudbudget/api && npm run db:seed:prod -w @cloudbudget/api && npm run start -w @cloudbudget/api"]
+CMD ["sh", "-c", "npm run db:migrate:prod -w @cloudbudget/api && npm run start -w @cloudbudget/api"]
 

@@ -4,13 +4,13 @@ export const categoryTypeSchema = z.enum(['income', 'expense'])
 export type CategoryType = z.infer<typeof categoryTypeSchema>
 
 export const categorySchema = z.object({
-  user_id: z.coerce.number().int().positive().default(1),
+  user_id: z.coerce.number().int().positive(),
   name: z.string().trim().min(2, 'El nombre requiere al menos 2 caracteres').max(80),
   type: categoryTypeSchema,
 })
 
 export const transactionSchema = z.object({
-  user_id: z.coerce.number().int().positive().default(1),
+  user_id: z.coerce.number().int().positive(),
   category_id: z.coerce.number().int().positive(),
   type: categoryTypeSchema,
   amount: z.coerce.number().positive('El importe debe ser mayor a 0').max(999999999.99),
@@ -19,7 +19,7 @@ export const transactionSchema = z.object({
 })
 
 export const budgetSchema = z.object({
-  user_id: z.coerce.number().int().positive().default(1),
+  user_id: z.coerce.number().int().positive(),
   category_id: z.coerce.number().int().positive(),
   month: z.string().regex(/^\d{4}-\d{2}$/, 'Formato de mes YYYY-MM'),
   limit_amount: z.coerce.number().positive('El presupuesto debe ser mayor a 0').max(999999999.99),
@@ -27,13 +27,13 @@ export const budgetSchema = z.object({
 
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email('Ingresa un correo electrónico válido'),
-  password: z.string().min(6, 'La contraseña requiere al menos 6 caracteres').max(100),
+  password: z.string().min(8, 'La contraseña requiere al menos 8 caracteres').max(100),
 })
 
 export const registerSchema = z.object({
   full_name: z.string().trim().min(2, 'El nombre requiere al menos 2 caracteres').max(120),
   email: z.string().trim().toLowerCase().email('Ingresa un correo electrónico válido').max(180),
-  password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres').max(100),
+  password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres').max(100),
 })
 
 export interface User {

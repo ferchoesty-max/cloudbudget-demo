@@ -22,22 +22,18 @@ const emailError = computed(() => {
 const passwordError = computed(() => {
   if (!touched.password) return ''
   if (!password.value) return 'Ingresa tu contraseña.'
-  if (password.value.length < 6) return 'La contraseña debe tener al menos 6 caracteres.'
+  if (password.value.length < 8) return 'La contraseña debe tener al menos 8 caracteres.'
   return ''
 })
 
-const demoAccounts = [
-  { label: 'Daniel', email: 'daniel@cloudbudget.test' },
-  { label: 'Eladio', email: 'eladio@cloudbudget.test' },
-  { label: 'Puga', email: 'puga@cloudbudget.test' },
-]
-
-function fillDemo(demoEmail: string) {
-  email.value = demoEmail
-  password.value = 'CloudBudget2026!'
-  touched.email = true
-  touched.password = true
-  authStore.errorMessage = ''
+async function startDemo() {
+  const ok = await authStore.loginDemo()
+  if (ok) {
+    await navigateTo('/')
+    return
+  }
+  await nextTick()
+  errorBannerRef.value?.focus()
 }
 
 async function submit() {
@@ -195,22 +191,22 @@ async function submit() {
       </button>
     </form>
 
-    <!-- Accesos rápidos demo para presentación -->
+    <!-- Acceso demo aislado sin credenciales fijas en el frontend -->
     <div class="rounded-[18px] border border-[#F2F1F9] bg-[#F7F7FC] p-4">
       <p class="text-[11px] font-semibold uppercase tracking-wider text-[#6E6E80]">
-        Cuentas demo de acceso rápido
+        Explorar con datos de ejemplo
       </p>
-      <div class="mt-2.5 flex flex-wrap gap-2">
-        <button
-          v-for="demo in demoAccounts"
-          :key="demo.email"
-          type="button"
-          class="rounded-[12px] border border-[#E0E0E0] bg-white px-3 py-1.5 text-xs font-semibold text-[#3629B7] transition hover:border-[#3629B7] hover:bg-[#F2F1F9]"
-          @click="fillDemo(demo.email)"
-        >
-          {{ demo.label }}
-        </button>
-      </div>
+      <p class="mt-1 text-xs text-[#6E6E80]">
+        Inicia sesión en una cuenta demo aislada sin necesidad de registrarte.
+      </p>
+      <button
+        type="button"
+        class="mt-3 w-full rounded-[12px] border border-[#E0E0E0] bg-white px-3 py-2 text-xs font-semibold text-[#3629B7] transition hover:border-[#3629B7] hover:bg-[#F2F1F9]"
+        :disabled="authStore.loading"
+        @click="startDemo"
+      >
+        Probar demo
+      </button>
     </div>
 
     <p class="text-center text-xs text-[#6E6E80]">

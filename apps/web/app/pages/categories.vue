@@ -21,7 +21,7 @@ async function save() {
   notice.value = ''
   errorMessage.value = ''
   try {
-    await api.createCategory(store.activeUserId, {
+    await api.createCategory({
       name: form.name,
       type: form.type,
     })
@@ -40,7 +40,7 @@ async function remove(id: number, name: string) {
   notice.value = ''
   errorMessage.value = ''
   try {
-    await api.deleteCategory(store.activeUserId, id)
+    await api.deleteCategory(id)
     notice.value = 'Categoría eliminada.'
     await store.loadCategories()
   } catch (error) {

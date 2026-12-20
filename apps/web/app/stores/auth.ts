@@ -81,6 +81,22 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function loginDemo() {
+    loading.value = true
+    errorMessage.value = ''
+    try {
+      const result = await api.demo()
+      applySession(result)
+      initialized.value = true
+      return true
+    } catch (error) {
+      errorMessage.value = readableError(error)
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
   async function logout() {
     clearSession()
     await navigateTo('/login')
@@ -95,6 +111,7 @@ export const useAuthStore = defineStore('auth', () => {
     isAuthenticated,
     restoreSession,
     login,
+    loginDemo,
     register,
     logout,
   }

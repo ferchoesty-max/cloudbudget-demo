@@ -22,6 +22,8 @@ services:
         fromDatabase:
           name: cloudbudget-db
           property: connectionString
+      - key: AUTH_SECRET
+        generateValue: true
       - key: CORS_ORIGIN
         sync: false
 

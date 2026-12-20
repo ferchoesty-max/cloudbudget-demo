@@ -42,7 +42,7 @@ async function save() {
   notice.value = ''
   errorMessage.value = ''
   try {
-    await api.saveBudget(store.activeUserId, {
+    await api.saveBudget({
       category_id: Number(form.category_id),
       month: store.selectedMonth,
       limit_amount: Number(form.limit_amount),
@@ -74,7 +74,7 @@ async function removeBudget(budgetId: number, categoryName: string) {
   notice.value = ''
   errorMessage.value = ''
   try {
-    await api.deleteBudget(store.activeUserId, budgetId)
+    await api.deleteBudget(budgetId)
     notice.value = 'Presupuesto eliminado.'
     await store.loadMonthlyReport()
   } catch (error) {

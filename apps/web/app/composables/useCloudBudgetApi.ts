@@ -31,21 +31,46 @@ export function useCloudBudgetApi() {
   const config = useRuntimeConfig()
   const apiBase = String(config.public.apiBase).replace(/\/$/, '')
 
-  function buildHeaders(userId?: number): Record<string, string> {
+  function buildHeaders(): Record<string, string> {
     const headers: Record<string, string> = {}
-    if (userId) headers['x-user-id'] = String(userId)
     const token = readStoredToken()
     if (token) headers.Authorization = `Bearer ${token}`
     return headers
   }
 
-  async function call<T>(path: string, method: HttpMethod = 'GET', body?: Record<string, unknown>, userId = 1) {
-    const response = await $fetch<ApiResponse<T>>(`${apiBase}/api${path}`, {
-      method,
-      body,
-      headers: buildHeaders(userId),
-    })
-    return response.data
+  async function handleUnauthorized(path: string, error: unknown): Promise<never> {
+    const status = (error as { statusCode?: number; response?: { status?: number } })?.statusCode
+      ?? (error as { response?: { status?: number } })?.response?.status
+    const isAuthEntry = path === '/auth/login' || path === '/auth/register' || path === '/auth/demo'
+    if (status === 401 && !isAuthEntry && import.meta.client) {
+      writeStoredToken(null)
+      await navigateTo('/login')
+    }
+    throw error
+  }
+
+  async function call<T>(path: string, method: HttpMethod = 'GET', body?: Record<string, unknown>) {
+    try {
+      const response = await $fetch<ApiResponse<T>>(`${apiBase}/api${path}`, {
+        method,
+        body,
+        headers: buildHeaders(),
+      })
+      return response.data
+    } catch (error) {
+      return await handleUnauthorized(path, error)
+    }
+  }
+
+  async function callVoid(path: string, method: HttpMethod) {
+    try {
+      await $fetch<void>(`${apiBase}/api${path}`, {
+        method,
+        headers: buildHeaders(),
+      })
+    } catch (error) {
+      await handleUnauthorized(path, error)
+    }
   }
 
   return {
@@ -53,29 +78,24 @@ export function useCloudBudgetApi() {
       call<AuthResponse>('/auth/login', 'POST', data),
     register: (data: { full_name: string; email: string; password: string }) =>
       call<AuthResponse>('/auth/register', 'POST', data),
+    demo: () => call<AuthResponse>('/auth/demo', 'POST'),
     getMe: () => call<User>('/auth/me'),
-    getUsers: () => call<User[]>('/users'),
-    getCategories: (userId: number) => call<Category[]>(`/categories?user_id=${userId}`, 'GET', undefined, userId),
-    createCategory: (userId: number, data: { name: string; type: CategoryType }) =>
-      call<Category>('/categories', 'POST', { ...data, user_id: userId }, userId),
-    deleteCategory: (userId: number, id: number) =>
-      $fetch<void>(`${apiBase}/api/categories/${id}?user_id=${userId}`, {
-        method: 'DELETE',
-        headers: buildHeaders(userId),
-      }),
+    getCategories: () => call<Category[]>('/categories'),
+    createCategory: (data: { name: string; type: CategoryType }) =>
+      call<Category>('/categories', 'POST', data),
+    deleteCategory: (id: number) => callVoid(`/categories/${id}`, 'DELETE'),
     getTransactions: (
-      userId: number,
       filters?: { category_id?: string; type?: string; from?: string; to?: string },
     ) => {
-      const params = new URLSearchParams({ user_id: String(userId) })
+      const params = new URLSearchParams()
       if (filters?.category_id) params.set('category_id', filters.category_id)
       if (filters?.type) params.set('type', filters.type)
       if (filters?.from) params.set('from', filters.from)
       if (filters?.to) params.set('to', filters.to)
-      return call<TransactionItem[]>(`/transactions?${params.toString()}`, 'GET', undefined, userId)
+      const query = params.toString()
+      return call<TransactionItem[]>(query ? `/transactions?${query}` : '/transactions')
     },
     createTransaction: (
-      userId: number,
       data: {
         category_id: number
         type: CategoryType
@@ -83,25 +103,16 @@ export function useCloudBudgetApi() {
         description: string
         occurred_on: string
       },
-    ) => call<TransactionItem>('/transactions', 'POST', { ...data, user_id: userId }, userId),
-    deleteTransaction: (userId: number, id: number) =>
-      $fetch<void>(`${apiBase}/api/transactions/${id}?user_id=${userId}`, {
-        method: 'DELETE',
-        headers: buildHeaders(userId),
-      }),
-    getBudgets: (userId: number, month: string) =>
-      call<BudgetItem[]>(`/budgets?user_id=${userId}&month=${month}`, 'GET', undefined, userId),
+    ) => call<TransactionItem>('/transactions', 'POST', data),
+    deleteTransaction: (id: number) => callVoid(`/transactions/${id}`, 'DELETE'),
+    getBudgets: (month: string) =>
+      call<BudgetItem[]>(`/budgets?month=${encodeURIComponent(month)}`),
     saveBudget: (
-      userId: number,
       data: { category_id: number; month: string; limit_amount: number },
-    ) => call<BudgetItem>('/budgets', 'POST', { ...data, user_id: userId }, userId),
-    deleteBudget: (userId: number, id: number) =>
-      $fetch<void>(`${apiBase}/api/budgets/${id}?user_id=${userId}`, {
-        method: 'DELETE',
-        headers: buildHeaders(userId),
-      }),
-    getMonthlyReport: (userId: number, month: string) =>
-      call<MonthlyReport>(`/reports/monthly?user_id=${userId}&month=${month}`, 'GET', undefined, userId),
+    ) => call<BudgetItem>('/budgets', 'POST', data),
+    deleteBudget: (id: number) => callVoid(`/budgets/${id}`, 'DELETE'),
+    getMonthlyReport: (month: string) =>
+      call<MonthlyReport>(`/reports/monthly?month=${encodeURIComponent(month)}`),
   }
 }
 

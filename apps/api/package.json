@@ -11,7 +11,8 @@
     "db:seed": "tsx src/scripts/seed.ts",
     "db:inspect": "tsx src/scripts/inspect.ts",
     "db:migrate:prod": "node dist/scripts/migrate.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@cloudbudget/shared": "*",

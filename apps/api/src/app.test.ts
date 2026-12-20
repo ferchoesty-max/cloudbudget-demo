@@ -469,3 +469,104 @@ describe('CloudBudget Auth - Hash scrypt, JWT HS256, AUTH_SECRET y /api/auth/dem
     expect(response.body.error.message).toBe('Sesión no iniciada')
   })
 })
+
+describe('CloudBudget HU-09 - Observabilidad y OpenAPI 3.1', () => {
+  it('GET /ready incluye version, commit y contador errors_5xx (200 ok y 503 si falla BD)', async () => {
+    process.env.GIT_SHA = 'abc1234'
+    process.env.APP_VERSION = '2.0.0'
+    const obsApp = createApp()
+
+    vi.spyOn(pool, 'query').mockResolvedValueOnce({ rows: [{ '?column?': 1 }], rowCount: 1 } as never)
+    const okRes = await request(obsApp).get('/ready')
+    expect(okRes.status).toBe(200)
+    expect(okRes.body).toEqual({
+      status: 'ready',
+      version: '2.0.0',
+      commit: 'abc1234',
+      errors_5xx: 0,
+    })
+
+    vi.spyOn(pool, 'query').mockRejectedValueOnce(new Error('db down'))
+    const failRes = await request(obsApp).get('/ready')
+    expect(failRes.status).toBe(503)
+    expect(failRes.body.status).toBe('database_unavailable')
+    expect(failRes.body.version).toBe('2.0.0')
+    expect(failRes.body.commit).toBe('abc1234')
+
+    delete process.env.GIT_SHA
+    delete process.env.APP_VERSION
+  })
+
+  it('500 devuelve requestId correlacionado con X-Request-Id e incrementa errors_5xx en /metrics', async () => {
+    const obsApp = createApp()
+    vi.spyOn(pool, 'query').mockRejectedValueOnce(new Error('boom'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const errRes = await request(obsApp)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${tokenUserA}`)
+      .set('x-request-id', 'req-500-check')
+    expect(errRes.status).toBe(500)
+    expect(errRes.headers['x-request-id']).toBe('req-500-check')
+    expect(errRes.body.error.requestId).toBe('req-500-check')
+
+    const metricsRes = await request(obsApp).get('/metrics')
+    expect(metricsRes.status).toBe(200)
+    expect(metricsRes.body.errors_5xx).toBeGreaterThanOrEqual(1)
+    expect(typeof metricsRes.body.uptime_s).toBe('number')
+  })
+
+  it('GET /api/openapi.json sirve OpenAPI 3.1 y GET /api/docs entrega HTML con la referencia', async () => {
+    const specRes = await request(app).get('/api/openapi.json')
+    expect(specRes.status).toBe(200)
+    expect(specRes.body.openapi).toBe('3.1.0')
+    expect(specRes.body.paths['/api/auth/demo']).toBeTruthy()
+    expect(specRes.body.paths['/api/categories']).toBeTruthy()
+    expect(specRes.body.paths['/api/transactions']).toBeTruthy()
+    expect(specRes.body.paths['/api/budgets']).toBeTruthy()
+    expect(specRes.body.paths['/api/reports/monthly']).toBeTruthy()
+
+    const docsRes = await request(app).get('/api/docs')
+    expect(docsRes.status).toBe(200)
+    expect(docsRes.headers['content-type']).toContain('text/html')
+    expect(docsRes.text).toContain('/api/openapi.json')
+  })
+
+  it('todas las rutas documentadas en OpenAPI existen en la app Express', async () => {
+    const specRes = await request(app).get('/api/openapi.json')
+    const spec = specRes.body as { paths: Record<string, Record<string, unknown>> }
+
+    const registered = new Set<string>()
+    const collect = (stack: Array<{ route?: { path: string; methods: Record<string, boolean> }; handle?: { stack?: unknown[] } }>, prefix = '') => {
+      for (const layer of stack) {
+        if (layer.route) {
+          const full = `${prefix}${layer.route.path}`.replace(/\/+/g, '/') || '/'
+          for (const method of Object.keys(layer.route.methods)) {
+            registered.add(`${method.toUpperCase()} ${full}`)
+          }
+        } else if (layer.handle?.stack) {
+          collect(layer.handle.stack as typeof stack, prefix)
+        }
+      }
+    }
+    const appRouter = (app as unknown as { router?: { stack: unknown[] } }).router
+    if (appRouter?.stack) {
+      for (const layer of appRouter.stack as Array<{ route?: { path: string; methods: Record<string, boolean> }; handle?: { stack?: unknown[] } }>) {
+        if (layer.route) {
+          for (const method of Object.keys(layer.route.methods)) {
+            registered.add(`${method.toUpperCase()} ${layer.route.path}`)
+          }
+        } else if (layer.handle?.stack) {
+          collect(layer.handle.stack as never, '/api')
+        }
+      }
+    }
+
+    for (const [rawPath, methods] of Object.entries(spec.paths)) {
+      const expressPath = rawPath.replace(/\{([^}]+)\}/g, ':$1')
+      for (const method of Object.keys(methods)) {
+        expect(registered.has(`${method.toUpperCase()} ${expressPath}`), `Falta ruta ${method.toUpperCase()} ${expressPath}`).toBe(true)
+      }
+    }
+  })
+})

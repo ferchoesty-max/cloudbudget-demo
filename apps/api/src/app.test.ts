@@ -16,13 +16,15 @@ import { hashPassword, signToken, verifyPassword, verifyToken } from './auth.js'
 import { pool } from './db.js'
 
 const app = createApp()
+const initialAuthSecret = process.env.AUTH_SECRET
 const tokenUserA = signToken({ id: 1, email: 'ana@cloudbudget.test', full_name: 'Ana' })
 const tokenUserB = signToken({ id: 2, email: 'beto@cloudbudget.test', full_name: 'Beto' })
 const TEST_PASSWORD = 'ClaveSeguraTest99!'
 
 afterEach(() => {
   vi.restoreAllMocks()
-  delete process.env.AUTH_SECRET
+  if (initialAuthSecret === undefined) delete process.env.AUTH_SECRET
+  else process.env.AUTH_SECRET = initialAuthSecret
   process.env.NODE_ENV = 'test'
 })
 

@@ -1,0 +1,5 @@
+{
+  "framework": "nuxtjs",
+  "buildCommand": "cd ../.. && npm run build:web",
+  "outputDirectory": ".output/public"
+}

@@ -81,6 +81,7 @@ export default [
     languageOptions: {
       globals: {
         ...globals.browser,
+        defineNuxtPlugin: 'readonly',
         defineNuxtRouteMiddleware: 'readonly',
         ref: 'readonly',
         computed: 'readonly',
@@ -92,6 +93,14 @@ export default [
         readStoredToken: 'readonly',
         writeStoredToken: 'readonly',
         readableError: 'readonly',
+      },
+    },
+  },
+  {
+    files: ['apps/web/public/sw.js'],
+    languageOptions: {
+      globals: {
+        ...globals.serviceworker,
       },
     },
   },

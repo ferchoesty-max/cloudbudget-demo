@@ -1,5 +1,15 @@
 import tailwindcss from '@tailwindcss/vite'
 
+const themeInitScript = `(() => {
+  try {
+    const saved = localStorage.getItem('cloudbudget_theme');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (saved === 'dark' || (!saved && prefersDark)) {
+      document.documentElement.classList.add('dark');
+    }
+  } catch {}
+})();`
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-09-01',
   ssr: false,
@@ -14,8 +24,17 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'es' },
       title: 'CloudBudget | Gastos y Presupuestos',
-      meta: [{ name: 'description', content: 'Control de ingresos, gastos y presupuestos mensuales en la nube' }],
+      meta: [
+        { name: 'description', content: 'Control de ingresos, gastos y presupuestos mensuales en la nube' },
+        { name: 'theme-color', content: '#3629B7' },
+      ],
+      script: [
+        { innerHTML: themeInitScript, tagPosition: 'head' },
+      ],
       link: [
+        { rel: 'manifest', href: '/manifest.webmanifest' },
+        { rel: 'icon', type: 'image/png', href: '/icon-192.png' },
+        { rel: 'apple-touch-icon', href: '/icon-192.png' },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         {
@@ -26,4 +45,3 @@ export default defineNuxtConfig({
     },
   },
 })
-

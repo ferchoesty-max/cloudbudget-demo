@@ -32,6 +32,7 @@ describeWithDb('CloudBudget HU-08 - Integración con Postgres 17 real', () => {
     const migrations = [
       '../../../database/migrations/001_schema.sql',
       '../../../database/migrations/002_auth.sql',
+      '../../../database/migrations/003_goals_and_recurring.sql',
     ]
     for (const rel of migrations) {
       const sql = await readFile(new URL(rel, import.meta.url), 'utf8')
@@ -211,5 +212,120 @@ describeWithDb('CloudBudget HU-08 - Integración con Postgres 17 real', () => {
     // A sí puede borrar su movimiento y presupuesto
     expect((await request(app).delete(`/api/transactions/${txIdA}`).set('Authorization', `Bearer ${tokenA}`)).status).toBe(204)
     expect((await request(app).delete(`/api/budgets/${budgetIdA}`).set('Authorization', `Bearer ${tokenA}`)).status).toBe(204)
+  })
+
+  it('histórico de 6 meses y desglose por categoría (HU-05) en cuenta demo enriquecida', async () => {
+    const demoRes = await request(app).post('/api/auth/demo')
+    expect(demoRes.status).toBe(200)
+    const demoToken = demoRes.body.data.token
+
+    const hist = await request(app)
+      .get('/api/reports/history?months=6')
+      .set('Authorization', `Bearer ${demoToken}`)
+    expect(hist.status).toBe(200)
+    expect(hist.body.data.months).toHaveLength(6)
+    expect(hist.body.data.categories.length).toBeGreaterThanOrEqual(2)
+
+    const report = await request(app)
+      .get(`/api/reports/monthly?month=${hist.body.data.month}`)
+      .set('Authorization', `Bearer ${demoToken}`)
+    expect(report.status).toBe(200)
+    const ratios = report.body.data.budgets.map((b: { spent_amount: number; limit_amount: number }) => b.spent_amount / b.limit_amount)
+    expect(ratios.some((r: number) => r >= 0.8 && r < 1)).toBe(true)
+    expect(ratios.some((r: number) => r >= 1)).toBe(true)
+
+    const demoGoals = await request(app).get('/api/goals').set('Authorization', `Bearer ${demoToken}`)
+    expect(demoGoals.body.data.length).toBeGreaterThanOrEqual(2)
+
+    const demoRecurring = await request(app).get('/api/recurring').set('Authorization', `Bearer ${demoToken}`)
+    expect(demoRecurring.body.data.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('filtros de búsqueda y paginación del lado del servidor + importación CSV', async () => {
+    const csv = [
+      'fecha,categoria,tipo,importe,descripcion',
+      '2026-11-10,Renta,expense,120.00,Pago parcial alpha',
+      '2026-11-11,Renta,expense,130.00,Pago parcial beta',
+      '2026-11-12,NoExiste,expense,50.00,Fila invalida',
+    ].join('\n')
+
+    const imported = await request(app)
+      .post('/api/transactions/import')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ csv })
+    expect(imported.status).toBe(200)
+    expect(imported.body.data.inserted).toBe(2)
+    expect(imported.body.data.errors).toHaveLength(1)
+
+    const filtered = await request(app)
+      .get('/api/transactions?search=alpha&page=1&page_size=1')
+      .set('Authorization', `Bearer ${tokenA}`)
+    expect(filtered.status).toBe(200)
+    expect(filtered.body.data).toHaveLength(1)
+    expect(filtered.body.data[0].description).toContain('alpha')
+    expect(filtered.body.pagination).toMatchObject({ page: 1, page_size: 1, total: 1 })
+  })
+
+  it('CRUD de metas de ahorro, aportaciones y aislamiento A vs B', async () => {
+    const created = await request(app)
+      .post('/api/goals')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ name: 'Viaje', target_amount: 5000, saved_amount: 500, target_date: '2027-06-01' })
+    expect(created.status).toBe(201)
+    const goalId = created.body.data.id
+
+    const contrib = await request(app)
+      .post(`/api/goals/${goalId}/contribute`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ amount: 1500 })
+    expect(contrib.status).toBe(200)
+    expect(contrib.body.data.saved_amount).toBe(2000)
+
+    // B no puede leer, editar, aportar ni borrar meta de A
+    const listB = await request(app).get('/api/goals').set('Authorization', `Bearer ${tokenB}`)
+    expect(listB.body.data.some((g: { id: number }) => g.id === goalId)).toBe(false)
+    expect((await request(app).patch(`/api/goals/${goalId}`).set('Authorization', `Bearer ${tokenB}`).send({ name: 'Robada' })).status).toBe(404)
+    expect((await request(app).post(`/api/goals/${goalId}/contribute`).set('Authorization', `Bearer ${tokenB}`).send({ amount: 10 })).status).toBe(404)
+    expect((await request(app).delete(`/api/goals/${goalId}`).set('Authorization', `Bearer ${tokenB}`)).status).toBe(404)
+
+    expect((await request(app).patch(`/api/goals/${goalId}`).set('Authorization', `Bearer ${tokenA}`).send({ name: 'Viaje Japón' })).status).toBe(200)
+    expect((await request(app).delete(`/api/goals/${goalId}`).set('Authorization', `Bearer ${tokenA}`)).status).toBe(204)
+  })
+
+  it('movimientos recurrentes con generación idempotente y aislamiento A vs B', async () => {
+    const rec = await request(app)
+      .post('/api/recurring')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        category_id: catExpenseA,
+        type: 'expense',
+        amount: 299,
+        description: 'Suscripción Nube',
+        frequency: 'monthly',
+        day_of_period: 15,
+      })
+    expect(rec.status).toBe(201)
+    const recId = rec.body.data.id
+
+    // B no puede borrar ni generar sobre plantilla de A
+    expect((await request(app).delete(`/api/recurring/${recId}`).set('Authorization', `Bearer ${tokenB}`)).status).toBe(404)
+
+    const gen1 = await request(app)
+      .post('/api/recurring/generate')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ month: '2026-12' })
+    expect(gen1.status).toBe(200)
+    expect(gen1.body.data.generated).toBe(1)
+
+    // Segunda vez no duplica
+    const gen2 = await request(app)
+      .post('/api/recurring/generate')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ month: '2026-12' })
+    expect(gen2.status).toBe(200)
+    expect(gen2.body.data.generated).toBe(0)
+    expect(gen2.body.data.skipped).toBe(1)
+
+    expect((await request(app).delete(`/api/recurring/${recId}`).set('Authorization', `Bearer ${tokenA}`)).status).toBe(204)
   })
 })

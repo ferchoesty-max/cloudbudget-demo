@@ -104,6 +104,7 @@ export function createApp(options: AppOptions = {}) {
 
   app.use(createRateLimiter(maxHits, windowMs, 'Demasiadas peticiones, intenta de nuevo en un minuto'))
 
+  app.use(['/api/transactions/import', '/api/v1/transactions/import'], express.json({ limit: '256kb' }))
   app.use(express.json({ limit: '20kb' }))
 
   app.get('/health', (_req, res) => {

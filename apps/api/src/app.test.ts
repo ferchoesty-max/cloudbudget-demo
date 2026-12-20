@@ -2,10 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import request from 'supertest'
 import {
   budgetUsagePercent,
+  buildMonthlyReportPdf,
   currentMonth,
   getBudgetStatus,
   loginSchema,
   monthQuerySchema,
+  parseTransactionsCsv,
+  recentMonths,
   registerSchema,
   summarizeTransactions,
   transactionFilterSchema,
@@ -569,6 +572,90 @@ describe('CloudBudget HU-09 - Observabilidad y OpenAPI 3.1', () => {
       for (const method of Object.keys(methods)) {
         expect(registered.has(`${method.toUpperCase()} ${expressPath}`), `Falta ruta ${method.toUpperCase()} ${expressPath}`).toBe(true)
       }
+    }
+  })
+})
+
+describe('CloudBudget Fase 3 - Shared helpers, PDF y auth de endpoints nuevos', () => {
+  it('recentMonths genera los últimos 6 meses en orden ascendente', () => {
+    expect(recentMonths('2026-03', 6)).toEqual([
+      '2025-10',
+      '2025-11',
+      '2025-12',
+      '2026-01',
+      '2026-02',
+      '2026-03',
+    ])
+  })
+
+  it('parseTransactionsCsv valida filas correctas y reporta errores con número de fila', () => {
+    const csv = [
+      'fecha,categoria,tipo,importe,descripcion',
+      '2026-12-01,Alimentación,expense,250.50,Despensa',
+      'fecha-mala,Alimentación,expense,-10,X',
+      '2026-12-02,Solo,dos',
+    ].join('\n')
+    const result = parseTransactionsCsv(csv)
+    expect(result.limitError).toBeUndefined()
+    expect(result.validRows).toHaveLength(1)
+    expect(result.validRows[0]?.description).toBe('Despensa')
+    expect(result.errors).toHaveLength(2)
+    expect(result.errors[0]?.row).toBe(3)
+    expect(result.errors[1]?.row).toBe(4)
+  })
+
+  it('buildMonthlyReportPdf genera un PDF 1.4 válido en bytes', () => {
+    const bytes = buildMonthlyReportPdf(
+      {
+        month: '2026-12',
+        user_id: 1,
+        total_income: 12000,
+        total_expense: 3420,
+        balance: 8580,
+        budgets: [
+          {
+            id: 1,
+            user_id: 1,
+            category_id: 2,
+            category_name: 'Alimentación',
+            month: '2026-12',
+            limit_amount: 3000,
+            spent_amount: 3420,
+            remaining_amount: -420,
+          },
+        ],
+      },
+      [{ category_id: 2, category_name: 'Alimentación', total: 3420 }],
+      'Cuenta Demo',
+    )
+    const text = new TextDecoder().decode(bytes)
+    expect(text.startsWith('%PDF-1.4')).toBe(true)
+    expect(text).toContain('%%EOF')
+    expect(text).toContain('Alimentacion')
+  })
+
+  it('getBudgetStatus marca warning en 80% y exceeded en 100%', () => {
+    expect(getBudgetStatus(799, 1000)).toBe('ok')
+    expect(getBudgetStatus(800, 1000)).toBe('warning')
+    expect(getBudgetStatus(1000, 1000)).toBe('exceeded')
+  })
+
+  it('todos los endpoints nuevos exigen JWT (401 sin token)', async () => {
+    const checks = [
+      request(app).get('/api/reports/history?month=2026-12'),
+      request(app).post('/api/transactions/import').send({ csv: '' }),
+      request(app).get('/api/goals'),
+      request(app).post('/api/goals').send({ name: 'Meta', target_amount: 100 }),
+      request(app).patch('/api/goals/1').send({ name: 'Meta 2' }),
+      request(app).post('/api/goals/1/contribute').send({ amount: 50 }),
+      request(app).delete('/api/goals/1'),
+      request(app).get('/api/recurring'),
+      request(app).post('/api/recurring').send({ category_id: 1, type: 'expense', amount: 100, description: 'Sub', frequency: 'monthly', day_of_period: 5 }),
+      request(app).delete('/api/recurring/1'),
+      request(app).post('/api/recurring/generate').send({ month: '2026-12' }),
+    ]
+    for (const req of checks) {
+      expect((await req).status).toBe(401)
     }
   })
 })

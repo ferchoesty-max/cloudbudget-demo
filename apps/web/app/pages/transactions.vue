@@ -3,6 +3,7 @@ import {
   summarizeTransactions,
   transactionsToCsv,
   type CategoryType,
+  type CsvImportResult,
 } from '@cloudbudget/shared'
 
 const store = useBudgetStore()
@@ -27,9 +28,14 @@ const filters = reactive({
   type: '',
   from: '',
   to: '',
+  search: '',
+  page: 1,
+  page_size: 10,
 })
 
 const saving = ref(false)
+const importing = ref(false)
+const importResult = ref<CsvImportResult | null>(null)
 const notice = ref('')
 const errorMessage = ref('')
 
@@ -49,10 +55,12 @@ watch(
 )
 
 onMounted(async () => {
-  await store.refreshAll()
+  await store.loadCategories()
+  await applyFilters(1)
 })
 
-async function applyFilters() {
+async function applyFilters(page = 1) {
+  filters.page = page
   errorMessage.value = ''
   try {
     await store.loadTransactions(filters)
@@ -66,7 +74,30 @@ async function clearFilters() {
   filters.type = ''
   filters.from = ''
   filters.to = ''
-  await applyFilters()
+  filters.search = ''
+  await applyFilters(1)
+}
+
+async function handleCsvFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  importing.value = true
+  importResult.value = null
+  errorMessage.value = ''
+  notice.value = ''
+  try {
+    const csv = await file.text()
+    const result = await api.importTransactionsCsv(csv)
+    importResult.value = result
+    notice.value = `Importación completada: ${result.inserted} movimientos creados.`
+    await applyFilters(1)
+  } catch (error) {
+    errorMessage.value = readableError(error)
+  } finally {
+    importing.value = false
+    input.value = ''
+  }
 }
 
 async function save() {
@@ -224,7 +255,11 @@ function exportCsv() {
           Limpiar filtros
         </button>
       </div>
-      <form class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 sm:items-end" @submit.prevent="applyFilters">
+      <form class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 sm:items-end" @submit.prevent="applyFilters(1)">
+        <label class="block text-xs font-medium text-[#6E6E80] sm:col-span-2 lg:col-span-1">
+          Buscar
+          <input v-model="filters.search" type="search" class="form-control mt-1.5" placeholder="Concepto o categoría...">
+        </label>
         <label class="block text-xs font-medium text-[#6E6E80]">
           Categoría
           <select v-model="filters.category_id" class="form-control mt-1.5">
@@ -254,6 +289,32 @@ function exportCsv() {
           Aplicar filtro
         </button>
       </form>
+    </section>
+
+    <!-- Importación CSV -->
+    <section class="card space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[#6E6E80]">
+            Importar CSV
+          </h2>
+          <p class="mt-0.5 text-xs text-[#6E6E80]">
+            Columnas: <code>fecha,categoria,tipo,importe,descripcion</code> (máximo 200 KB y 200 filas).
+          </p>
+        </div>
+        <label class="btn-secondary cursor-pointer text-xs">
+          <span>{{ importing ? 'Importando...' : 'Seleccionar CSV' }}</span>
+          <input type="file" accept=".csv,text/csv" class="sr-only" :disabled="importing" @change="handleCsvFile">
+        </label>
+      </div>
+      <div v-if="importResult && importResult.errors.length > 0" class="rounded-[14px] border border-[#FDE2B0] bg-[#FFF8EB] p-3 text-xs text-[#8F5300]">
+        <p class="font-semibold">Filas con error ({{ importResult.errors.length }}):</p>
+        <ul class="mt-1 list-disc pl-5">
+          <li v-for="err in importResult.errors" :key="`${err.row}-${err.message}`">
+            Fila {{ err.row }}: {{ err.message }}
+          </li>
+        </ul>
+      </div>
     </section>
 
     <!-- Historial y subtotales -->
@@ -333,6 +394,30 @@ function exportCsv() {
         <p v-if="store.transactions.length === 0" class="p-6 text-sm text-[#6E6E80]">
           No se encontraron movimientos con los criterios seleccionados.
         </p>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#F2F1F9] px-6 py-4 text-xs text-[#6E6E80]">
+        <span>
+          Total: <strong class="text-[#343434]">{{ store.txPagination.total }}</strong> movimientos ·
+          Página <strong class="text-[#343434]">{{ store.txPagination.page }}</strong> de <strong class="text-[#343434]">{{ store.txPagination.total_pages }}</strong>
+        </span>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="btn-secondary py-1.5 text-xs"
+            :disabled="store.txPagination.page <= 1"
+            @click="applyFilters(store.txPagination.page - 1)"
+          >
+            Anterior
+          </button>
+          <button
+            type="button"
+            class="btn-secondary py-1.5 text-xs"
+            :disabled="store.txPagination.page >= store.txPagination.total_pages"
+            @click="applyFilters(store.txPagination.page + 1)"
+          >
+            Siguiente
+          </button>
+        </div>
       </div>
     </section>
   </div>

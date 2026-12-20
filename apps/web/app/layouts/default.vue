@@ -8,7 +8,21 @@ const navigation = [
   { to: '/transactions', title: 'Movimientos', key: 'transactions' },
   { to: '/categories', title: 'Categorías', key: 'categories' },
   { to: '/budgets', title: 'Presupuestos', key: 'budgets' },
+  { to: '/goals', title: 'Metas', key: 'goals' },
+  { to: '/recurring', title: 'Recurrentes', key: 'recurring' },
 ] as const
+
+const isDark = ref(false)
+
+onMounted(() => {
+  isDark.value = document.documentElement.classList.contains('dark')
+})
+
+function toggleTheme() {
+  isDark.value = !isDark.value
+  document.documentElement.classList.toggle('dark', isDark.value)
+  localStorage.setItem('cloudbudget_theme', isDark.value ? 'dark' : 'light')
+}
 
 const activeUserName = computed(() =>
   authStore.user?.full_name ?? 'Usuario CloudBudget',
@@ -30,7 +44,10 @@ async function onMonthChange() {
   await store.refreshAll()
   if (route.path === '/' || route.path === '/budgets') {
     try {
-      await store.loadMonthlyReport()
+      await Promise.all([
+        store.loadMonthlyReport(),
+        route.path === '/' ? store.loadHistoryReport() : Promise.resolve(),
+      ])
     } catch {
       // Mantiene compatibilidad si el reporte mensual aún no está disponible
     }
@@ -109,6 +126,13 @@ async function onMonthChange() {
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 0 1 2-2h4.5a2 2 0 0 1 1.414.586l7.5 7.5a2 2 0 0 1 0 2.828l-4.5 4.5a2 2 0 0 1-2.828 0l-7.5-7.5A2 2 0 0 1 4 10.5V6Z" />
               <circle cx="8.5" cy="8.5" r="1.25" fill="currentColor" stroke="none" />
             </svg>
+            <svg v-else-if="item.key === 'goals'" class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="4" />
+            </svg>
+            <svg v-else-if="item.key === 'recurring'" class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v6h6M20 20v-6h-6M5.5 14A7 7 0 0 0 18 17l2-3M18.5 10A7 7 0 0 0 6 7L4 10" />
+            </svg>
             <svg v-else class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M16.5 7.5a4.5 4.5 0 0 0-9 0c0 2.485 2 3.5 4.5 4.25S16.5 13.5 16.5 16a4.5 4.5 0 0 1-9 0" />
             </svg>
@@ -155,6 +179,16 @@ async function onMonthChange() {
 
             <button
               type="button"
+              class="inline-flex items-center gap-1.5 rounded-[12px] border border-[#E0E0E0] bg-white px-3 py-1.5 text-xs font-semibold text-[#343434] transition hover:bg-[#F2F1F9]"
+              :aria-pressed="isDark"
+              :aria-label="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+              @click="toggleTheme"
+            >
+              {{ isDark ? 'Modo claro' : 'Modo oscuro' }}
+            </button>
+
+            <button
+              type="button"
               class="inline-flex items-center gap-1.5 rounded-[12px] bg-[#FFF0F3] px-3 py-1.5 text-xs font-semibold text-[#FF4267] transition hover:bg-[#FFE0E7] lg:hidden"
               @click="authStore.logout()"
             >
@@ -190,6 +224,13 @@ async function onMonthChange() {
         <svg v-else-if="item.key === 'categories'" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 0 1 2-2h4.5a2 2 0 0 1 1.414.586l7.5 7.5a2 2 0 0 1 0 2.828l-4.5 4.5a2 2 0 0 1-2.828 0l-7.5-7.5A2 2 0 0 1 4 10.5V6Z" />
           <circle cx="8.5" cy="8.5" r="1.25" fill="currentColor" stroke="none" />
+        </svg>
+        <svg v-else-if="item.key === 'goals'" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="4" />
+        </svg>
+        <svg v-else-if="item.key === 'recurring'" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v6h6M20 20v-6h-6M5.5 14A7 7 0 0 0 18 17l2-3M18.5 10A7 7 0 0 0 6 7L4 10" />
         </svg>
         <svg v-else class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M16.5 7.5a4.5 4.5 0 0 0-9 0c0 2.485 2 3.5 4.5 4.25S16.5 13.5 16.5 16a4.5 4.5 0 0 1-9 0" />

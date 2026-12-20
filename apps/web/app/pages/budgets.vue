@@ -104,6 +104,8 @@ async function removeBudget(budgetId: number, categoryName: string) {
       {{ notice }}
     </p>
 
+    <BudgetAlertsBanner :budgets="store.report?.budgets ?? []" />
+
     <!-- Resumen de planeación mensual -->
     <section class="grid gap-4 sm:grid-cols-3">
       <div class="card card-interactive">

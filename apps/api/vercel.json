@@ -1,5 +1,11 @@
 {
   "buildCommand": "cd ../.. && npm run build:api",
+  "outputDirectory": "public",
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "dist/**"
+    }
+  },
   "rewrites": [
     {
       "source": "/(.*)",

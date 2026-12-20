@@ -89,7 +89,7 @@ const donutSlices = computed(() => {
 <template>
   <section class="grid gap-6 lg:grid-cols-[1.4fr_1fr]" aria-label="Gráficas financieras">
     <!-- Gráfica 1: Barras ingresos vs gastos últimos 6 meses -->
-    <div class="card space-y-4">
+    <div class="card min-w-0 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-lg font-bold text-[#343434]">
@@ -206,7 +206,7 @@ const donutSlices = computed(() => {
     </div>
 
     <!-- Gráfica 2: Dona de gastos por categoría -->
-    <div class="card space-y-4">
+    <div class="card min-w-0 space-y-4">
       <div>
         <h2 class="text-lg font-bold text-[#343434]">
           Gastos por categoría

@@ -165,7 +165,9 @@ async function onMonthChange() {
             <label class="inline-flex min-h-[44px] items-center gap-2 rounded-[14px] bg-[#F2F1F9] px-3 py-1.5 text-xs font-semibold text-[#3629B7] sm:min-h-[38px]">
               <span class="hidden sm:inline">Mes activo:</span>
               <input
+                id="active-month"
                 v-model="store.selectedMonth"
+                name="active-month"
                 type="month"
                 class="bg-transparent font-semibold text-[#281C9D] outline-none"
                 @change="onMonthChange"
@@ -212,6 +214,7 @@ async function onMonthChange() {
         v-for="item in navigation"
         :key="item.to"
         :to="item.to"
+        :aria-label="item.title"
         class="flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition"
         :class="route.path === item.to ? 'bg-[#3629B7] text-white shadow-sm' : 'text-[#6E6E80] hover:text-[#3629B7]'"
       >

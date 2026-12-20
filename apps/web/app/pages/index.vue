@@ -135,6 +135,7 @@ onMounted(load)
     <!-- Sección Hero iBank: Tarjeta de Saldo + Accesos rápidos -->
     <section class="grid items-stretch gap-6 lg:grid-cols-[380px_1fr]">
       <BalanceCard
+        class="min-w-0"
         :user-name="activeUserName"
         :user-id="store.activeUserId"
         :month="store.selectedMonth"
@@ -143,7 +144,7 @@ onMounted(load)
         :total-expense="store.report?.total_expense ?? 0"
       />
 
-      <div class="card flex flex-col justify-between gap-4">
+      <div class="card flex min-w-0 flex-col justify-between gap-4">
         <div class="flex items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-bold text-[#343434]">
@@ -224,7 +225,7 @@ onMounted(load)
 
     <!-- Presupuestos + Movimientos recientes estilo Transaction Report de Figma -->
     <div class="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
-      <section class="card space-y-5">
+      <section class="card min-w-0 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-lg font-bold text-[#343434]">
@@ -287,7 +288,7 @@ onMounted(load)
       </section>
 
       <!-- Lista de Movimientos recientes estilo iBank -->
-      <section class="card flex flex-col justify-between gap-4">
+      <section class="card flex min-w-0 flex-col justify-between gap-4">
         <div>
           <div class="mb-4 flex items-center justify-between gap-2">
             <div>

@@ -27,22 +27,22 @@ const statusStyle = computed(() => {
   if (status.value === 'exceeded') {
     return {
       bar: 'bg-[#FF4267]',
-      badge: 'bg-[#FFF0F3] text-[#FF4267]',
-      iconBg: 'bg-[#FFF0F3] text-[#FF4267]',
+      badge: 'bg-[#FFF0F3] text-[#B81940]',
+      iconBg: 'bg-[#FFF0F3] text-[#B81940]',
       label: 'Excedido',
     }
   }
   if (status.value === 'warning') {
     return {
       bar: 'bg-[#FFAF2A]',
-      badge: 'bg-[#FFF8EB] text-[#B96B00]',
-      iconBg: 'bg-[#FFF8EB] text-[#B96B00]',
+      badge: 'bg-[#FFF8EB] text-[#854D00]',
+      iconBg: 'bg-[#FFF8EB] text-[#854D00]',
       label: 'Cerca del tope',
     }
   }
   return {
     bar: 'bg-[#52D5BA]',
-    badge: 'bg-[#ECFBF7] text-[#0F8F74]',
+    badge: 'bg-[#ECFBF7] text-[#0A7A63]',
     iconBg: 'bg-[#F2F1F9] text-[#3629B7]',
     label: 'En rango',
   }
@@ -83,14 +83,14 @@ const statusStyle = computed(() => {
       <div v-if="showActions" class="flex items-center gap-2">
         <button
           type="button"
-          class="rounded-[10px] bg-[#F2F1F9] px-3 py-1.5 text-xs font-semibold text-[#3629B7] transition hover:bg-[#E5E2F8]"
+          class="min-h-[44px] rounded-[12px] bg-[#F2F1F9] px-3.5 py-2 text-xs font-semibold text-[#3629B7] transition hover:bg-[#E5E2F8] sm:min-h-[36px]"
           @click="emit('edit', budget.category_id, budget.limit_amount)"
         >
           Ajustar
         </button>
         <button
           type="button"
-          class="rounded-[10px] bg-[#FFF0F3] px-3 py-1.5 text-xs font-semibold text-[#FF4267] transition hover:bg-[#FFE0E7]"
+          class="min-h-[44px] rounded-[12px] bg-[#FFF0F3] px-3.5 py-2 text-xs font-semibold text-[#B81940] transition hover:bg-[#FFE0E7] sm:min-h-[36px]"
           @click="emit('delete', budget.id, budget.category_name)"
         >
           Eliminar

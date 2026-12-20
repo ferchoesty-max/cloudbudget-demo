@@ -62,7 +62,7 @@ const totalExpense = computed(() =>
   props.categories.reduce((acc, c) => acc + c.total, 0),
 )
 
-const palette = ['#3629B7', '#FF4267', '#0890FE', '#FFAF2A', '#52D5BA', '#8B5CF6']
+const palette = ['#5648D8', '#F24C6F', '#1B96FF', '#F5A524', '#2EC4A7', '#9F7AEA']
 
 const donutSlices = computed(() => {
   const total = totalExpense.value
@@ -101,10 +101,10 @@ const donutSlices = computed(() => {
         </div>
         <div class="flex items-center gap-3 text-xs font-medium text-[#6E6E80]">
           <span class="inline-flex items-center gap-1.5">
-            <span class="h-2.5 w-2.5 rounded-full bg-[#3629B7]" aria-hidden="true" /> Ingresos
+            <span class="h-2.5 w-2.5 rounded-full" style="background-color: var(--cb-chart-income)" aria-hidden="true" /> Ingresos
           </span>
           <span class="inline-flex items-center gap-1.5">
-            <span class="h-2.5 w-2.5 rounded-full bg-[#FF4267]" aria-hidden="true" /> Gastos
+            <span class="h-2.5 w-2.5 rounded-full" style="background-color: var(--cb-chart-expense)" aria-hidden="true" /> Gastos
           </span>
         </div>
       </div>
@@ -150,7 +150,7 @@ const donutSlices = computed(() => {
               :width="group.barW"
               :height="group.incH"
               rx="4"
-              fill="#3629B7"
+              fill="var(--cb-chart-income)"
             >
               <title>{{ group.month }} ingresos: {{ formatCurrency(group.income) }}</title>
             </rect>
@@ -160,7 +160,7 @@ const donutSlices = computed(() => {
               :width="group.barW"
               :height="group.expH"
               rx="4"
-              fill="#FF4267"
+              fill="var(--cb-chart-expense)"
             >
               <title>{{ group.month }} gastos: {{ formatCurrency(group.expense) }}</title>
             </rect>

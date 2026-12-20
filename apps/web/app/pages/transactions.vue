@@ -8,6 +8,7 @@ import {
 
 const store = useBudgetStore()
 const api = useCloudBudgetApi()
+const { confirmAction } = useConfirmDialog()
 
 const form = reactive<{
   type: CategoryType
@@ -124,7 +125,12 @@ async function save() {
 }
 
 async function remove(id: number) {
-  if (!confirm('¿Eliminar este movimiento?')) return
+  const confirmed = await confirmAction({
+    title: 'Eliminar movimiento',
+    message: '¿Eliminar este movimiento? Esta acción actualiza los totales y presupuestos del mes.',
+    confirmLabel: 'Eliminar',
+  })
+  if (!confirmed) return
   errorMessage.value = ''
   notice.value = ''
   try {
@@ -382,7 +388,7 @@ function exportCsv() {
               <td class="table-cell text-right">
                 <button
                   type="button"
-                  class="rounded-[10px] bg-[#FFF0F3] px-3 py-1.5 text-xs font-semibold text-[#FF4267] transition hover:bg-[#FFE0E7]"
+                  class="min-h-[44px] rounded-[12px] bg-[#FFF0F3] px-3.5 py-2 text-xs font-semibold text-[#B81940] transition hover:bg-[#FFE0E7] sm:min-h-[36px]"
                   @click="remove(tx.id)"
                 >
                   Eliminar

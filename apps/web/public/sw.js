@@ -1,10 +1,14 @@
-const CACHE_NAME = 'cloudbudget-shell-v1'
+const CACHE_NAME = 'cloudbudget-shell-v2'
 const SHELL_URLS = [
   '/',
   '/login',
   '/manifest.webmanifest',
   '/icon-192.png',
   '/icon-512.png',
+  '/fonts/poppins-400.woff2',
+  '/fonts/poppins-500.woff2',
+  '/fonts/poppins-600.woff2',
+  '/fonts/poppins-700.woff2',
 ]
 
 self.addEventListener('install', (event) => {
@@ -35,7 +39,10 @@ self.addEventListener('fetch', (event) => {
     caches.match(req).then((cached) => {
       if (cached) return cached
       return fetch(req).then((response) => {
-        if (response.ok && (url.pathname.startsWith('/_nuxt/') || SHELL_URLS.includes(url.pathname))) {
+        if (
+          response.ok &&
+          (url.pathname.startsWith('/_nuxt/') || url.pathname.startsWith('/fonts/') || SHELL_URLS.includes(url.pathname))
+        ) {
           const clone = response.clone()
           caches.open(CACHE_NAME).then((cache) => cache.put(req, clone))
         }

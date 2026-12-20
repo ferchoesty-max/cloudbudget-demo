@@ -3,6 +3,7 @@ import type { CategoryType, RecurringFrequency } from '@cloudbudget/shared'
 
 const store = useBudgetStore()
 const api = useCloudBudgetApi()
+const { confirmAction } = useConfirmDialog()
 
 const form = reactive<{
   type: CategoryType
@@ -81,7 +82,12 @@ async function generate() {
 }
 
 async function remove(id: number) {
-  if (!confirm('¿Eliminar esta plantilla recurrente?')) return
+  const confirmed = await confirmAction({
+    title: 'Eliminar plantilla',
+    message: '¿Eliminar esta plantilla recurrente? Los movimientos ya generados se conservarán.',
+    confirmLabel: 'Eliminar',
+  })
+  if (!confirmed) return
   notice.value = ''
   errorMessage.value = ''
   try {
@@ -196,7 +202,7 @@ async function remove(id: number) {
               <td class="table-cell text-right">
                 <button
                   type="button"
-                  class="rounded-[10px] bg-[#FFF0F3] px-3 py-1.5 text-xs font-semibold text-[#FF4267] transition hover:bg-[#FFE0E7]"
+                  class="min-h-[44px] rounded-[12px] bg-[#FFF0F3] px-3.5 py-2 text-xs font-semibold text-[#B81940] transition hover:bg-[#FFE0E7] sm:min-h-[36px]"
                   @click="remove(item.id)"
                 >
                   Eliminar

@@ -162,7 +162,7 @@ async function onMonthChange() {
           </div>
 
           <div class="flex flex-wrap items-center gap-2.5">
-            <label class="inline-flex items-center gap-2 rounded-[14px] bg-[#F2F1F9] px-3 py-1.5 text-xs font-semibold text-[#3629B7]">
+            <label class="inline-flex min-h-[44px] items-center gap-2 rounded-[14px] bg-[#F2F1F9] px-3 py-1.5 text-xs font-semibold text-[#3629B7] sm:min-h-[38px]">
               <span class="hidden sm:inline">Mes activo:</span>
               <input
                 v-model="store.selectedMonth"
@@ -172,14 +172,14 @@ async function onMonthChange() {
               >
             </label>
 
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-[#ECFBF7] px-3 py-1.5 text-xs font-semibold text-[#0F8F74]">
+            <span class="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#ECFBF7] px-3 py-1.5 text-xs font-semibold text-[#0A7A63]">
               <span class="h-2 w-2 rounded-full bg-[#52D5BA]" aria-hidden="true" />
               En línea
             </span>
 
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 rounded-[12px] border border-[#E0E0E0] bg-white px-3 py-1.5 text-xs font-semibold text-[#343434] transition hover:bg-[#F2F1F9]"
+              class="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border border-[#D8D8E6] bg-white px-3 py-1.5 text-xs font-semibold text-[#343434] transition hover:bg-[#F2F1F9] sm:min-h-[38px]"
               :aria-pressed="isDark"
               :aria-label="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
               @click="toggleTheme"
@@ -189,7 +189,7 @@ async function onMonthChange() {
 
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 rounded-[12px] bg-[#FFF0F3] px-3 py-1.5 text-xs font-semibold text-[#FF4267] transition hover:bg-[#FFE0E7] lg:hidden"
+              class="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] bg-[#FFF0F3] px-3.5 py-1.5 text-xs font-semibold text-[#B81940] transition hover:bg-[#FFE0E7] lg:hidden"
               @click="authStore.logout()"
             >
               Salir
@@ -238,5 +238,7 @@ async function onMonthChange() {
         <span :class="route.path === item.to ? 'inline' : 'hidden sm:inline'">{{ item.title }}</span>
       </NuxtLink>
     </nav>
+
+    <ConfirmDialog />
   </div>
 </template>

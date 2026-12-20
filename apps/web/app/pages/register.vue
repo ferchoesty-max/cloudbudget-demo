@@ -155,7 +155,7 @@ async function submit() {
           :class="fullNameError ? 'border-[#FF4267]' : ''"
           :aria-invalid="Boolean(fullNameError)"
           :aria-describedby="fullNameError ? 'reg-name-error' : undefined"
-          placeholder="Ej. Puga Integrante"
+          placeholder="Ej. Ana López"
           @blur="touched.fullName = true"
         >
         <p v-if="fullNameError" id="reg-name-error" class="mt-1 text-xs font-medium text-[#FF4267]">
@@ -205,7 +205,7 @@ async function submit() {
           >
           <button
             type="button"
-            class="absolute inset-y-0 right-1.5 my-auto grid h-9 w-9 place-items-center rounded-[10px] text-[#6E6E80] transition hover:bg-[#F2F1F9] hover:text-[#3629B7]"
+            class="absolute inset-y-0 right-1 my-auto grid h-11 w-11 place-items-center rounded-[10px] text-[#6E6E80] transition hover:bg-[#F2F1F9] hover:text-[#3629B7]"
             :aria-label="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
             @click="showPassword = !showPassword"
           >

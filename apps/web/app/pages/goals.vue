@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const store = useBudgetStore()
 const api = useCloudBudgetApi()
+const { confirmAction } = useConfirmDialog()
 
 const form = reactive({
   name: '',
@@ -68,7 +69,12 @@ async function contribute(goalId: number) {
 }
 
 async function remove(goalId: number, name: string) {
-  if (!confirm(`¿Eliminar la meta "${name}"?`)) return
+  const confirmed = await confirmAction({
+    title: 'Eliminar meta',
+    message: `¿Eliminar la meta "${name}"?`,
+    confirmLabel: 'Eliminar',
+  })
+  if (!confirmed) return
   notice.value = ''
   errorMessage.value = ''
   try {
@@ -151,7 +157,7 @@ async function remove(goalId: number, name: string) {
           </div>
           <button
             type="button"
-            class="rounded-[10px] bg-[#FFF0F3] px-3 py-1.5 text-xs font-semibold text-[#FF4267] transition hover:bg-[#FFE0E7]"
+            class="min-h-[44px] rounded-[12px] bg-[#FFF0F3] px-3.5 py-2 text-xs font-semibold text-[#B81940] transition hover:bg-[#FFE0E7] sm:min-h-[36px]"
             @click="remove(goal.id, goal.name)"
           >
             Eliminar

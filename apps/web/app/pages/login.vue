@@ -157,7 +157,7 @@ async function submit() {
           >
           <button
             type="button"
-            class="absolute inset-y-0 right-1.5 my-auto grid h-9 w-9 place-items-center rounded-[10px] text-[#6E6E80] transition hover:bg-[#F2F1F9] hover:text-[#3629B7]"
+            class="absolute inset-y-0 right-1 my-auto grid h-11 w-11 place-items-center rounded-[10px] text-[#6E6E80] transition hover:bg-[#F2F1F9] hover:text-[#3629B7]"
             :aria-label="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
             @click="showPassword = !showPassword"
           >
@@ -201,7 +201,7 @@ async function submit() {
       </p>
       <button
         type="button"
-        class="mt-3 w-full rounded-[12px] border border-[#E0E0E0] bg-white px-3 py-2 text-xs font-semibold text-[#3629B7] transition hover:border-[#3629B7] hover:bg-[#F2F1F9]"
+        class="mt-3 min-h-[44px] w-full rounded-[12px] border border-[#D8D8E6] bg-white px-3 py-2 text-xs font-semibold text-[#3629B7] transition hover:border-[#3629B7] hover:bg-[#F2F1F9]"
         :disabled="authStore.loading"
         @click="startDemo"
       >

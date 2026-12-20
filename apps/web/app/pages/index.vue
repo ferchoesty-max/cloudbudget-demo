@@ -198,8 +198,17 @@ onMounted(load)
       </div>
     </section>
 
+    <!-- Estado de carga inicial -->
+    <section v-if="loading && !store.report" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Cargando resumen">
+      <div v-for="i in 4" :key="i" class="card animate-pulse space-y-4">
+        <div class="h-3 w-28 rounded bg-[#E8E6F6]" />
+        <div class="h-7 w-32 rounded bg-[#E8E6F6]" />
+      </div>
+    </section>
+
     <!-- 4 Tarjetas KPI -->
     <SummaryCards
+      v-else
       :total-income="store.report?.total_income ?? 0"
       :total-expense="store.report?.total_expense ?? 0"
       :balance="store.report?.balance ?? 0"
@@ -265,7 +274,7 @@ onMounted(load)
         </div>
 
         <div v-if="!store.report?.budgets.length" class="rounded-[18px] bg-[#F7F7FC] p-5 text-sm text-[#6E6E80]">
-          Todavía no hay presupuestos para este mes. Ve a la pestaña <NuxtLink to="/budgets" class="font-semibold text-[#3629B7] underline">Presupuestos</NuxtLink> para definir uno (o cambia el mes activo a <strong class="text-[#343434]">2026-11</strong> si deseas ver los datos iniciales).
+          Todavía no hay presupuestos para este mes. Ve a la sección <NuxtLink to="/budgets" class="font-semibold text-[#3629B7] underline">Presupuestos</NuxtLink> para definir uno.
         </div>
 
         <div v-else class="space-y-3">

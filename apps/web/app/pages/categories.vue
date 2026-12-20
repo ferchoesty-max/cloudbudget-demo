@@ -3,6 +3,7 @@ import type { CategoryType } from '@cloudbudget/shared'
 
 const store = useBudgetStore()
 const api = useCloudBudgetApi()
+const { confirmAction } = useConfirmDialog()
 
 const form = reactive<{ name: string; type: CategoryType }>({
   name: '',
@@ -36,7 +37,12 @@ async function save() {
 }
 
 async function remove(id: number, name: string) {
-  if (!confirm(`¿Eliminar la categoría "${name}"? Solo se permite si no tiene movimientos asociados.`)) return
+  const confirmed = await confirmAction({
+    title: 'Eliminar categoría',
+    message: `¿Eliminar la categoría "${name}"? Solo se permite si no tiene movimientos asociados.`,
+    confirmLabel: 'Eliminar',
+  })
+  if (!confirmed) return
   notice.value = ''
   errorMessage.value = ''
   try {
@@ -157,7 +163,7 @@ async function remove(id: number, name: string) {
               <td class="table-cell text-right">
                 <button
                   type="button"
-                  class="rounded-[10px] bg-[#FFF0F3] px-3 py-1.5 text-xs font-semibold text-[#FF4267] transition hover:bg-[#FFE0E7]"
+                  class="min-h-[44px] rounded-[12px] bg-[#FFF0F3] px-3.5 py-2 text-xs font-semibold text-[#B81940] transition hover:bg-[#FFE0E7] sm:min-h-[36px]"
                   @click="remove(cat.id, cat.name)"
                 >
                   Eliminar

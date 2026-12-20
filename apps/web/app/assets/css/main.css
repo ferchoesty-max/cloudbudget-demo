@@ -1,5 +1,37 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/poppins-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/poppins-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/poppins-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/poppins-700.woff2') format('woff2');
+}
+
 :root {
   --cb-primary-dark: #281c9d;
   --cb-primary: #3629b7;
@@ -9,14 +41,19 @@
   --cb-bg: #f7f7fc;
   --cb-surface: #ffffff;
   --cb-text: #343434;
-  --cb-text-muted: #6e6e80;
-  --cb-border: #e0e0e0;
+  --cb-text-muted: #5c5c70;
+  --cb-border: #d8d8e6;
   --cb-coral: #ff4267;
+  --cb-coral-text: #b81940;
   --cb-sky: #0890fe;
+  --cb-sky-text: #0064bd;
   --cb-amber: #ffaf2a;
+  --cb-amber-text: #854d00;
   --cb-mint: #52d5ba;
-  --cb-mint-text: #0f8f74;
+  --cb-mint-text: #0a7a63;
   --cb-orange: #fb6b18;
+  --cb-chart-income: #3629b7;
+  --cb-chart-expense: #ff4267;
   font-family: 'Poppins', ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
@@ -37,12 +74,22 @@ a {
   cursor: pointer;
 }
 
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--cb-primary);
+  outline-offset: 2px;
+}
+
 .amount-num {
   font-variant-numeric: tabular-nums;
 }
 
 .form-control {
   width: 100%;
+  min-height: 44px;
   border-radius: 15px;
   border: 1px solid var(--cb-border);
   background: #ffffff;
@@ -54,16 +101,17 @@ a {
 }
 
 .form-control::placeholder {
-  color: #898989;
+  color: #6c6c80;
 }
 
 .form-control:focus {
   border-color: var(--cb-primary);
-  box-shadow: 0 0 0 3px rgba(54, 41, 183, 0.14);
+  box-shadow: 0 0 0 3px rgba(54, 41, 183, 0.16);
 }
 
 .btn-primary {
   display: inline-flex;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
@@ -93,6 +141,7 @@ a {
 
 .btn-secondary {
   display: inline-flex;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
@@ -168,9 +217,14 @@ html.dark {
   --cb-bg: #0f1021;
   --cb-surface: #181a30;
   --cb-text: #f1f2f9;
-  --cb-text-muted: #b4b7cf;
-  --cb-border: #2f3256;
+  --cb-text-muted: #b8bbd3;
+  --cb-border: #32355c;
+  --cb-coral-text: #ff859d;
+  --cb-sky-text: #6ec0ff;
+  --cb-amber-text: #fcd34d;
   --cb-mint-text: #5eead4;
+  --cb-chart-income: #8b82f6;
+  --cb-chart-expense: #ff6b8a;
   color-scheme: dark;
 }
 
@@ -192,7 +246,7 @@ html.dark .form-control {
 }
 
 html.dark .form-control::placeholder {
-  color: #8f93b0;
+  color: #969ab5;
 }
 
 html.dark .btn-primary {
@@ -206,7 +260,7 @@ html.dark .btn-primary:hover:not(:disabled) {
 
 html.dark .btn-secondary {
   background: #232442;
-  color: #c7c4fb;
+  color: #d4d1ff;
 }
 
 html.dark .btn-secondary:hover:not(:disabled) {
@@ -235,6 +289,18 @@ html.dark .bg-white\/95 {
   background-color: var(--cb-surface);
 }
 
+html.dark .lg\:bg-\[\#F7F7FC\] {
+  background-color: var(--cb-bg);
+}
+
+html.dark .lg\:bg-white {
+  background-color: var(--cb-surface);
+}
+
+html.dark .lg\:border-\[\#F2F1F9\] {
+  border-color: var(--cb-border);
+}
+
 html.dark .bg-\[\#F7F7FC\],
 html.dark .bg-\[\#F7F7FC\]\/65 {
   background-color: #141629;
@@ -248,22 +314,12 @@ html.dark .bg-\[\#E8E6F6\] {
   background-color: #2c2e50;
 }
 
-html.dark .border-\[\#F2F1F9\],
-html.dark .border-\[\#E0E0E0\] {
-  border-color: var(--cb-border);
+html.dark .bg-\[\#EDF7FF\] {
+  background-color: #132c46;
 }
 
-html.dark .text-\[\#343434\] {
-  color: var(--cb-text);
-}
-
-html.dark .text-\[\#6E6E80\] {
-  color: var(--cb-text-muted);
-}
-
-html.dark .text-\[\#3629B7\],
-html.dark .text-\[\#281C9D\] {
-  color: #b4adff;
+html.dark .bg-\[\#FFF2EB\] {
+  background-color: #3a2315;
 }
 
 html.dark .bg-\[\#FFF0F3\] {
@@ -278,16 +334,102 @@ html.dark .bg-\[\#ECFBF7\] {
   background-color: #11302b;
 }
 
+html.dark .border-\[\#F2F1F9\],
+html.dark .border-\[\#E0E0E0\],
+html.dark .border-\[\#D8D8E6\] {
+  border-color: var(--cb-border);
+}
+
+html.dark .border-\[\#FFD6DF\] {
+  border-color: #7c263e;
+}
+
+html.dark .border-\[\#FDE2B0\] {
+  border-color: #7a5418;
+}
+
+html.dark .border-\[\#C6F4E9\] {
+  border-color: #1c5f53;
+}
+
+html.dark .text-\[\#343434\] {
+  color: var(--cb-text);
+}
+
+html.dark .text-\[\#6E6E80\],
+html.dark .text-\[\#5C5C70\] {
+  color: var(--cb-text-muted);
+}
+
+html.dark .text-\[\#3629B7\],
+html.dark .text-\[\#281C9D\] {
+  color: #b8b2ff;
+}
+
 html.dark .text-\[\#A61C3B\],
+html.dark .text-\[\#B81940\],
 html.dark .text-\[\#FF4267\] {
-  color: #ff8099;
+  color: var(--cb-coral-text);
+}
+
+html.dark .text-\[\#0890FE\],
+html.dark .text-\[\#0064BD\] {
+  color: var(--cb-sky-text);
+}
+
+html.dark .text-\[\#FB6B18\] {
+  color: #ffa56e;
 }
 
 html.dark .text-\[\#8F5300\],
-html.dark .text-\[\#B96B00\] {
-  color: #fcd34d;
+html.dark .text-\[\#B96B00\],
+html.dark .text-\[\#854D00\] {
+  color: var(--cb-amber-text);
 }
 
-html.dark .text-\[\#0F8F74\] {
-  color: #5eead4;
+html.dark .text-\[\#0F8F74\],
+html.dark .text-\[\#0A7A63\] {
+  color: var(--cb-mint-text);
+}
+
+html.dark .hover\:bg-\[\#FFE0E7\]:hover {
+  background-color: #4f1f31;
+}
+
+html.dark .hover\:bg-\[\#E5E2F8\]:hover {
+  background-color: #2f325a;
+}
+
+html.dark .hover\:bg-\[\#F2F1F9\]:hover {
+  background-color: #2a2c4f;
+}
+
+html.dark .hover\:bg-\[\#F7F7FC\]\/70:hover,
+html.dark .hover\:bg-white:hover {
+  background-color: #1f223d;
+}
+
+html.dark .divide-\[\#F2F1F9\] > :not(:last-child) {
+  border-color: var(--cb-border);
+}
+
+/* Contraste reforzado en modo claro para texto pequeño (WCAG AA >= 4.5:1) */
+html:not(.dark) .text-\[\#6E6E80\] {
+  color: var(--cb-text-muted);
+}
+
+html:not(.dark) .text-\[\#FF4267\] {
+  color: var(--cb-coral-text);
+}
+
+html:not(.dark) .text-\[\#0890FE\] {
+  color: var(--cb-sky-text);
+}
+
+html:not(.dark) .text-\[\#0F8F74\] {
+  color: var(--cb-mint-text);
+}
+
+html:not(.dark) .text-\[\#B96B00\] {
+  color: var(--cb-amber-text);
 }

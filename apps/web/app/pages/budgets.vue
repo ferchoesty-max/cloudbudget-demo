@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const store = useBudgetStore()
 const api = useCloudBudgetApi()
+const { confirmAction } = useConfirmDialog()
 
 const form = reactive({
   category_id: '',
@@ -70,7 +71,12 @@ function clearForm() {
 }
 
 async function removeBudget(budgetId: number, categoryName: string) {
-  if (!confirm(`¿Eliminar el presupuesto de "${categoryName}" (${store.selectedMonth})?`)) return
+  const confirmed = await confirmAction({
+    title: 'Eliminar presupuesto',
+    message: `¿Eliminar el presupuesto de "${categoryName}" (${store.selectedMonth})?`,
+    confirmLabel: 'Eliminar',
+  })
+  if (!confirmed) return
   notice.value = ''
   errorMessage.value = ''
   try {

@@ -163,6 +163,77 @@ export const openApiSpec = {
         responses: { '200': { description: 'Reporte mensual' }, '401': { description: 'No autenticado' } },
       },
     },
+    '/api/reports/history': {
+      get: {
+        summary: 'Histórico de ingresos vs gastos (últimos 6 meses) y desglose de gastos por categoría',
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Histórico y desglose' }, '401': { description: 'No autenticado' } },
+      },
+    },
+    '/api/transactions/import': {
+      post: {
+        summary: 'Importar movimientos desde CSV con validación Zod y reporte de errores por fila',
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Resumen de importación' }, '400': { description: 'CSV inválido o fuera de límite' }, '401': { description: 'No autenticado' } },
+      },
+    },
+    '/api/goals': {
+      get: {
+        summary: 'Listar metas de ahorro del usuario',
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Lista de metas' }, '401': { description: 'No autenticado' } },
+      },
+      post: {
+        summary: 'Crear meta de ahorro',
+        security: [{ bearerAuth: [] }],
+        responses: { '201': { description: 'Meta creada' }, '400': { description: 'Datos inválidos' }, '401': { description: 'No autenticado' } },
+      },
+    },
+    '/api/goals/{id}': {
+      patch: {
+        summary: 'Actualizar meta de ahorro propia',
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Meta actualizada' }, '401': { description: 'No autenticado' }, '404': { description: 'No encontrada' } },
+      },
+      delete: {
+        summary: 'Eliminar meta de ahorro propia',
+        security: [{ bearerAuth: [] }],
+        responses: { '204': { description: 'Eliminada' }, '401': { description: 'No autenticado' }, '404': { description: 'No encontrada' } },
+      },
+    },
+    '/api/goals/{id}/contribute': {
+      post: {
+        summary: 'Registrar aportación a una meta de ahorro propia',
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Meta actualizada' }, '400': { description: 'Monto inválido' }, '401': { description: 'No autenticado' }, '404': { description: 'No encontrada' } },
+      },
+    },
+    '/api/recurring': {
+      get: {
+        summary: 'Listar plantillas de movimientos recurrentes del usuario',
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Lista de plantillas' }, '401': { description: 'No autenticado' } },
+      },
+      post: {
+        summary: 'Crear plantilla recurrente (mensual o semanal)',
+        security: [{ bearerAuth: [] }],
+        responses: { '201': { description: 'Plantilla creada' }, '400': { description: 'Datos inválidos' }, '401': { description: 'No autenticado' } },
+      },
+    },
+    '/api/recurring/{id}': {
+      delete: {
+        summary: 'Eliminar plantilla recurrente propia',
+        security: [{ bearerAuth: [] }],
+        responses: { '204': { description: 'Eliminada' }, '401': { description: 'No autenticado' }, '404': { description: 'No encontrada' } },
+      },
+    },
+    '/api/recurring/generate': {
+      post: {
+        summary: 'Generar de forma idempotente los movimientos pendientes del periodo',
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Resumen de generación' }, '401': { description: 'No autenticado' } },
+      },
+    },
   },
 } as const
 

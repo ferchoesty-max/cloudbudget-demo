@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { budgetUsagePercent } from '@cloudbudget/shared'
+import { budgetUsagePercent, buildMonthlyReportPdf } from '@cloudbudget/shared'
 
 const store = useBudgetStore()
 const authStore = useAuthStore()
@@ -56,6 +56,7 @@ async function load() {
   try {
     await Promise.all([
       store.loadMonthlyReport(),
+      store.loadHistoryReport(),
       store.loadTransactions(),
     ])
   } catch (error) {
@@ -63,6 +64,22 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+function exportMonthlyPdf() {
+  if (!store.report) return
+  const bytes = buildMonthlyReportPdf(
+    store.report,
+    store.history?.categories ?? [],
+    activeUserName.value,
+  )
+  const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `cloudbudget-reporte-${store.selectedMonth}.pdf`
+  link.click()
+  URL.revokeObjectURL(url)
 }
 
 onMounted(load)
@@ -83,21 +100,33 @@ onMounted(load)
           Totales y saldo calculados en tiempo real a partir de tus movimientos.
         </p>
       </div>
-      <button class="btn-primary" type="button" :disabled="loading" @click="load">
-        <svg
-          class="h-4 w-4"
-          :class="loading ? 'animate-spin' : ''"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          class="btn-secondary"
+          :disabled="!store.report"
+          @click="exportMonthlyPdf"
         >
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15" />
-        </svg>
-        {{ loading ? 'Actualizando...' : 'Actualizar cifras' }}
-      </button>
+          Exportar PDF
+        </button>
+        <button class="btn-primary" type="button" :disabled="loading" @click="load">
+          <svg
+            class="h-4 w-4"
+            :class="loading ? 'animate-spin' : ''"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15" />
+          </svg>
+          {{ loading ? 'Actualizando...' : 'Actualizar cifras' }}
+        </button>
+      </div>
     </div>
+
+    <BudgetAlertsBanner :budgets="store.report?.budgets ?? []" />
 
     <p v-if="errorMessage" role="alert" class="rounded-[18px] border border-[#FFD6DF] bg-[#FFF0F3] p-4 text-sm font-medium text-[#FF4267]">
       {{ errorMessage }}
@@ -175,6 +204,13 @@ onMounted(load)
       :total-expense="store.report?.total_expense ?? 0"
       :balance="store.report?.balance ?? 0"
       :budgets-count="store.report?.budgets.length ?? 0"
+    />
+
+    <!-- Gráficas SVG accesibles (HU-05) -->
+    <DashboardCharts
+      :months="store.history?.months ?? []"
+      :categories="store.history?.categories ?? []"
+      :active-month="store.selectedMonth"
     />
 
     <!-- Presupuestos + Movimientos recientes estilo Transaction Report de Figma -->

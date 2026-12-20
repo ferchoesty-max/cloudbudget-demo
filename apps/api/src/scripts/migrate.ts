@@ -5,6 +5,7 @@ import { pool } from '../db.js'
 const migrations = [
   '../../../../database/migrations/001_schema.sql',
   '../../../../database/migrations/002_auth.sql',
+  '../../../../database/migrations/003_goals_and_recurring.sql',
 ]
 
 try {

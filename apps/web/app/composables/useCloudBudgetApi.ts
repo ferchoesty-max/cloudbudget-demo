@@ -3,7 +3,14 @@ import type {
   BudgetItem,
   Category,
   CategoryType,
+  CsvImportResult,
+  HistoryReport,
   MonthlyReport,
+  PaginationMeta,
+  RecurringFrequency,
+  RecurringGenerationResult,
+  RecurringTransaction,
+  SavingsGoal,
   TransactionItem,
   User,
 } from '@cloudbudget/shared'
@@ -12,7 +19,12 @@ interface ApiResponse<T> {
   data: T
 }
 
-type HttpMethod = 'GET' | 'POST' | 'DELETE'
+interface PaginatedResponse<T> {
+  data: T[]
+  pagination: PaginationMeta
+}
+
+type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 
 const TOKEN_STORAGE_KEY = 'cloudbudget_token'
 
@@ -62,6 +74,17 @@ export function useCloudBudgetApi() {
     }
   }
 
+  async function callPaginated<T>(path: string) {
+    try {
+      return await $fetch<PaginatedResponse<T>>(`${apiBase}/api${path}`, {
+        method: 'GET',
+        headers: buildHeaders(),
+      })
+    } catch (error) {
+      return await handleUnauthorized(path, error)
+    }
+  }
+
   async function callVoid(path: string, method: HttpMethod) {
     try {
       await $fetch<void>(`${apiBase}/api${path}`, {
@@ -71,6 +94,27 @@ export function useCloudBudgetApi() {
     } catch (error) {
       await handleUnauthorized(path, error)
     }
+  }
+
+  function txQueryString(filters?: {
+    category_id?: string
+    type?: string
+    from?: string
+    to?: string
+    search?: string
+    page?: number
+    page_size?: number
+  }): string {
+    const params = new URLSearchParams()
+    if (filters?.category_id) params.set('category_id', filters.category_id)
+    if (filters?.type) params.set('type', filters.type)
+    if (filters?.from) params.set('from', filters.from)
+    if (filters?.to) params.set('to', filters.to)
+    if (filters?.search?.trim()) params.set('search', filters.search.trim())
+    if (filters?.page) params.set('page', String(filters.page))
+    if (filters?.page_size) params.set('page_size', String(filters.page_size))
+    const query = params.toString()
+    return query ? `/transactions?${query}` : '/transactions'
   }
 
   return {
@@ -84,17 +128,24 @@ export function useCloudBudgetApi() {
     createCategory: (data: { name: string; type: CategoryType }) =>
       call<Category>('/categories', 'POST', data),
     deleteCategory: (id: number) => callVoid(`/categories/${id}`, 'DELETE'),
-    getTransactions: (
-      filters?: { category_id?: string; type?: string; from?: string; to?: string },
-    ) => {
-      const params = new URLSearchParams()
-      if (filters?.category_id) params.set('category_id', filters.category_id)
-      if (filters?.type) params.set('type', filters.type)
-      if (filters?.from) params.set('from', filters.from)
-      if (filters?.to) params.set('to', filters.to)
-      const query = params.toString()
-      return call<TransactionItem[]>(query ? `/transactions?${query}` : '/transactions')
-    },
+    getTransactions: (filters?: {
+      category_id?: string
+      type?: string
+      from?: string
+      to?: string
+      search?: string
+      page?: number
+      page_size?: number
+    }) => call<TransactionItem[]>(txQueryString(filters)),
+    getTransactionsPaginated: (filters?: {
+      category_id?: string
+      type?: string
+      from?: string
+      to?: string
+      search?: string
+      page?: number
+      page_size?: number
+    }) => callPaginated<TransactionItem>(txQueryString(filters)),
     createTransaction: (
       data: {
         category_id: number
@@ -104,6 +155,8 @@ export function useCloudBudgetApi() {
         occurred_on: string
       },
     ) => call<TransactionItem>('/transactions', 'POST', data),
+    importTransactionsCsv: (csv: string) =>
+      call<CsvImportResult>('/transactions/import', 'POST', { csv }),
     deleteTransaction: (id: number) => callVoid(`/transactions/${id}`, 'DELETE'),
     getBudgets: (month: string) =>
       call<BudgetItem[]>(`/budgets?month=${encodeURIComponent(month)}`),
@@ -113,6 +166,28 @@ export function useCloudBudgetApi() {
     deleteBudget: (id: number) => callVoid(`/budgets/${id}`, 'DELETE'),
     getMonthlyReport: (month: string) =>
       call<MonthlyReport>(`/reports/monthly?month=${encodeURIComponent(month)}`),
+    getHistoryReport: (month: string, months = 6) =>
+      call<HistoryReport>(`/reports/history?month=${encodeURIComponent(month)}&months=${months}`),
+    getGoals: () => call<SavingsGoal[]>('/goals'),
+    createGoal: (data: { name: string; target_amount: number; saved_amount?: number; target_date?: string | null }) =>
+      call<SavingsGoal>('/goals', 'POST', data),
+    updateGoal: (id: number, data: { name?: string; target_amount?: number; saved_amount?: number; target_date?: string | null }) =>
+      call<SavingsGoal>(`/goals/${id}`, 'PATCH', data),
+    contributeGoal: (id: number, amount: number) =>
+      call<SavingsGoal>(`/goals/${id}/contribute`, 'POST', { amount }),
+    deleteGoal: (id: number) => callVoid(`/goals/${id}`, 'DELETE'),
+    getRecurring: () => call<RecurringTransaction[]>('/recurring'),
+    createRecurring: (data: {
+      category_id: number
+      type: CategoryType
+      amount: number
+      description: string
+      frequency: RecurringFrequency
+      day_of_period: number
+    }) => call<RecurringTransaction>('/recurring', 'POST', data),
+    deleteRecurring: (id: number) => callVoid(`/recurring/${id}`, 'DELETE'),
+    generateRecurring: (month: string) =>
+      call<RecurringGenerationResult>('/recurring/generate', 'POST', { month }),
   }
 }
 

@@ -4,6 +4,7 @@ node_modules/
 **/.output/
 **/.data/
 **/dist/
+apps/web/dist
 **/.netlify/
 coverage/
 .env

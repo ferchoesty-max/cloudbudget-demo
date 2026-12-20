@@ -1,4 +1,5 @@
-import { Router, type Request } from 'express'
+import { randomBytes } from 'node:crypto'
+import { Router } from 'express'
 import { z } from 'zod'
 import {
   budgetSchema,
@@ -10,21 +11,20 @@ import {
   transactionFilterSchema,
   transactionSchema,
 } from '@cloudbudget/shared'
-import { extractBearerToken, hashPassword, signToken, verifyPassword, verifyToken } from './auth.js'
+import {
+  getAuthUserId,
+  hashPassword,
+  requireAuth,
+  signToken,
+  verifyPassword,
+  type AuthenticatedRequest,
+} from './auth.js'
 import { pool } from './db.js'
 
 export const routes = Router()
 
-export function resolveUserId(req: Request): number {
-  const bearer = extractBearerToken(req)
-  if (bearer) {
-    const payload = verifyToken(bearer)
-    if (payload) return payload.sub
-  }
-  const raw = req.query.user_id ?? req.headers['x-user-id'] ?? req.body?.user_id ?? 1
-  const id = Number(raw)
-  return Number.isInteger(id) && id > 0 ? id : 1
-}
+const DEMO_EMAIL = 'demo@cloudbudget.test'
+const DEMO_FULL_NAME = 'Cuenta Demo'
 
 export function invalidResponse(issues: z.ZodIssue[]) {
   return {
@@ -47,8 +47,8 @@ function optQuery(val: unknown): string | undefined {
   return typeof val === 'string' && val.trim() !== '' ? val.trim() : undefined
 }
 
-function parseIdParam(raw: string | undefined): number | null {
-  const id = Number(raw)
+function parseIdParam(raw: string | string[] | undefined): number | null {
+  const id = Number(Array.isArray(raw) ? raw[0] : raw)
   return Number.isInteger(id) && id > 0 ? id : null
 }
 
@@ -134,23 +134,90 @@ routes.post('/auth/login', async (req, res, next) => {
   }
 })
 
-routes.get('/auth/me', async (req, res, next) => {
-  const token = extractBearerToken(req)
-  if (!token) {
-    res.status(401).json({ error: { message: 'Sesión no iniciada' } })
-    return
-  }
-
-  const payload = verifyToken(token)
-  if (!payload) {
-    res.status(401).json({ error: { message: 'Token inválido o expirado' } })
-    return
-  }
-
+routes.post('/auth/demo', async (_req, res, next) => {
   try {
+    const existing = await pool.query<{ id: number; full_name: string; email: string }>(
+      'SELECT id, full_name, email FROM users WHERE LOWER(email) = $1',
+      [DEMO_EMAIL],
+    )
+    let user = existing.rows[0]
+
+    if (!user) {
+      const randomPassHash = hashPassword(randomBytes(32).toString('hex'))
+      const created = await pool.query<{ id: number; full_name: string; email: string }>(
+        `INSERT INTO users (full_name, email, password_hash)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (email) DO UPDATE SET full_name = users.full_name
+         RETURNING id, full_name, email`,
+        [DEMO_FULL_NAME, DEMO_EMAIL, randomPassHash],
+      )
+      user = created.rows[0]
+    }
+
+    if (!user) {
+      res.status(500).json({ error: { message: 'No se pudo preparar la cuenta demo' } })
+      return
+    }
+
+    const catCount = await pool.query<{ total: number }>(
+      'SELECT COUNT(*)::int AS total FROM categories WHERE user_id = $1',
+      [user.id],
+    )
+    if ((catCount.rows[0]?.total ?? 0) === 0) {
+      await pool.query(
+        `INSERT INTO categories (user_id, name, type)
+         VALUES ($1, 'Ingreso demo', 'income'),
+                ($1, 'Alimentación', 'expense'),
+                ($1, 'Transporte', 'expense'),
+                ($1, 'Servicios', 'expense')
+         ON CONFLICT (user_id, name, type) DO NOTHING`,
+        [user.id],
+      )
+      const cats = await pool.query<{ id: number; name: string; type: string }>(
+        'SELECT id, name, type FROM categories WHERE user_id = $1',
+        [user.id],
+      )
+      const findCat = (name: string) => cats.rows.find((c) => c.name === name)?.id
+      const month = currentMonth()
+      const today = `${month}-01`
+      const incomeId = findCat('Ingreso demo')
+      const foodId = findCat('Alimentación')
+      const transportId = findCat('Transporte')
+      const servicesId = findCat('Servicios')
+
+      if (incomeId && foodId && transportId && servicesId) {
+        await pool.query(
+          `INSERT INTO transactions (user_id, category_id, type, amount, description, occurred_on)
+           VALUES ($1, $2, 'income', 12000.00, 'Ingreso mensual de ejemplo', $6::date),
+                  ($1, $3, 'expense', 1850.50, 'Despensa semanal demo', $6::date),
+                  ($1, $4, 'expense', 640.00, 'Traslados y transporte', $6::date),
+                  ($1, $5, 'expense', 899.00, 'Internet y servicios', $6::date)`,
+          [user.id, incomeId, foodId, transportId, servicesId, today],
+        )
+        await pool.query(
+          `INSERT INTO budgets (user_id, category_id, month, limit_amount)
+           VALUES ($1, $2, $5, 3500.00),
+                  ($1, $3, $5, 1200.00),
+                  ($1, $4, $5, 1500.00)
+           ON CONFLICT (user_id, category_id, month) DO NOTHING`,
+          [user.id, foodId, transportId, servicesId, month],
+        )
+      }
+    }
+
+    const token = signToken(user)
+    res.json({ data: { token, user } })
+  } catch (error) {
+    next(error)
+  }
+})
+
+routes.get('/auth/me', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const userId = getAuthUserId(req)
     const { rows } = await pool.query<{ id: number; full_name: string; email: string }>(
       'SELECT id, full_name, email FROM users WHERE id = $1',
-      [payload.sub],
+      [userId],
     )
     const user = rows[0]
     if (!user) {
@@ -163,13 +230,8 @@ routes.get('/auth/me', async (req, res, next) => {
   }
 })
 
-routes.get('/users', async (_req, res) => {
-  const { rows } = await pool.query('SELECT id, full_name, email FROM users ORDER BY id ASC')
-  res.json({ data: rows })
-})
-
-routes.get('/categories', async (req, res) => {
-  const userId = resolveUserId(req)
+routes.get('/categories', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const userId = getAuthUserId(req)
   const { rows } = await pool.query(
     'SELECT id, user_id, name, type FROM categories WHERE user_id = $1 ORDER BY type ASC, name ASC',
     [userId],
@@ -177,8 +239,8 @@ routes.get('/categories', async (req, res) => {
   res.json({ data: rows })
 })
 
-routes.post('/categories', async (req, res, next) => {
-  const parsed = categorySchema.safeParse({ ...req.body, user_id: resolveUserId(req) })
+routes.post('/categories', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+  const parsed = categorySchema.safeParse({ ...req.body, user_id: getAuthUserId(req) })
   if (!parsed.success) {
     res.status(400).json(invalidResponse(parsed.error.issues))
     return
@@ -195,8 +257,8 @@ routes.post('/categories', async (req, res, next) => {
   }
 })
 
-routes.delete('/categories/:id', async (req, res, next) => {
-  const userId = resolveUserId(req)
+routes.delete('/categories/:id', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+  const userId = getAuthUserId(req)
   const id = parseIdParam(req.params.id)
   if (!id) {
     res.status(400).json({ error: { message: 'Identificador inválido' } })
@@ -214,8 +276,8 @@ routes.delete('/categories/:id', async (req, res, next) => {
   }
 })
 
-routes.get('/transactions', async (req, res) => {
-  const userId = resolveUserId(req)
+routes.get('/transactions', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const userId = getAuthUserId(req)
   const parsedFilters = transactionFilterSchema.safeParse({
     category_id: optQuery(req.query.category_id),
     type: optQuery(req.query.type),
@@ -257,8 +319,8 @@ routes.get('/transactions', async (req, res) => {
   res.json({ data: rows })
 })
 
-routes.post('/transactions', async (req, res, next) => {
-  const parsed = transactionSchema.safeParse({ ...req.body, user_id: resolveUserId(req) })
+routes.post('/transactions', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+  const parsed = transactionSchema.safeParse({ ...req.body, user_id: getAuthUserId(req) })
   if (!parsed.success) {
     res.status(400).json(invalidResponse(parsed.error.issues))
     return
@@ -295,8 +357,8 @@ routes.post('/transactions', async (req, res, next) => {
   }
 })
 
-routes.delete('/transactions/:id', async (req, res) => {
-  const userId = resolveUserId(req)
+routes.delete('/transactions/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const userId = getAuthUserId(req)
   const id = parseIdParam(req.params.id)
   if (!id) {
     res.status(400).json({ error: { message: 'Identificador inválido' } })
@@ -310,8 +372,8 @@ routes.delete('/transactions/:id', async (req, res) => {
   res.status(204).send()
 })
 
-routes.get('/budgets', async (req, res) => {
-  const userId = resolveUserId(req)
+routes.get('/budgets', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const userId = getAuthUserId(req)
   const month = resolveMonth(req.query.month)
 
   const { rows } = await pool.query(
@@ -339,8 +401,8 @@ routes.get('/budgets', async (req, res) => {
   res.json({ data: rows })
 })
 
-routes.post('/budgets', async (req, res, next) => {
-  const parsed = budgetSchema.safeParse({ ...req.body, user_id: resolveUserId(req) })
+routes.post('/budgets', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+  const parsed = budgetSchema.safeParse({ ...req.body, user_id: getAuthUserId(req) })
   if (!parsed.success) {
     res.status(400).json(invalidResponse(parsed.error.issues))
     return
@@ -381,8 +443,8 @@ routes.post('/budgets', async (req, res, next) => {
   }
 })
 
-routes.delete('/budgets/:id', async (req, res) => {
-  const userId = resolveUserId(req)
+routes.delete('/budgets/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const userId = getAuthUserId(req)
   const id = parseIdParam(req.params.id)
   if (!id) {
     res.status(400).json({ error: { message: 'Identificador inválido' } })
@@ -396,8 +458,8 @@ routes.delete('/budgets/:id', async (req, res) => {
   res.status(204).send()
 })
 
-routes.get('/reports/monthly', async (req, res) => {
-  const userId = resolveUserId(req)
+routes.get('/reports/monthly', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const userId = getAuthUserId(req)
   const month = resolveMonth(req.query.month)
 
   const [totalsResult, budgetsResult] = await Promise.all([

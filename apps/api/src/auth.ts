@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
-import type { Request } from 'express'
+import type { NextFunction, Request, Response } from 'express'
 
 export interface AuthTokenPayload {
   sub: number
@@ -9,11 +9,24 @@ export interface AuthTokenPayload {
   exp: number
 }
 
-const DEFAULT_DEV_SECRET = 'cloudbudget-dev-secret-change-in-prod'
+export interface AuthenticatedRequest extends Request {
+  authUser?: AuthTokenPayload
+}
+
 const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7 // 7 días
+const ephemeralDevSecret = randomBytes(32).toString('hex')
+
+export function assertAuthSecret(): string {
+  const configured = process.env.AUTH_SECRET?.trim()
+  if (configured) return configured
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('AUTH_SECRET es obligatorio cuando NODE_ENV=production')
+  }
+  return ephemeralDevSecret
+}
 
 function getAuthSecret(): string {
-  return process.env.AUTH_SECRET?.trim() || DEFAULT_DEV_SECRET
+  return assertAuthSecret()
 }
 
 export function hashPassword(password: string): string {
@@ -94,4 +107,29 @@ export function extractBearerToken(req: Request): string | null {
   const [scheme, token] = header.split(/\s+/)
   if (scheme?.toLowerCase() !== 'bearer' || !token) return null
   return token.trim()
+}
+
+export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  const token = extractBearerToken(req)
+  if (!token) {
+    res.status(401).json({ error: { message: 'Sesión no iniciada' } })
+    return
+  }
+
+  const payload = verifyToken(token)
+  if (!payload) {
+    res.status(401).json({ error: { message: 'Token inválido o expirado' } })
+    return
+  }
+
+  req.authUser = payload
+  next()
+}
+
+export function getAuthUserId(req: AuthenticatedRequest): number {
+  const userId = req.authUser?.sub
+  if (!Number.isInteger(userId) || !userId || userId <= 0) {
+    throw new Error('Contexto de autenticación inválido')
+  }
+  return userId
 }

@@ -8,6 +8,7 @@ Aplicación web de finanzas personales para registrar ingresos y gastos, definir
 - **API (Vercel Serverless):** `https://cloudbudget-api.vercel.app`
 - **Documentación OpenAPI / Scalar:** `https://cloudbudget-api.vercel.app/api/docs`
 - **Base de datos:** PostgreSQL 17 gestionado en Supabase (pooler en modo transaction con SSL)
+- **Keepalive Supabase:** Vercel Cron diario en `apps/api/vercel.json` (`0 13 * * *` UTC) llama a `/ready` (`SELECT 1`) para evitar que Supabase pause el proyecto gratuito tras 7 días sin actividad.
 
 ## Capturas
 

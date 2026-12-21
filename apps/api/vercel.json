@@ -11,5 +11,11 @@
       "source": "/(.*)",
       "destination": "/api/index"
     }
+  ],
+  "crons": [
+    {
+      "path": "/ready",
+      "schedule": "0 13 * * *"
+    }
   ]
 }
